@@ -1,0 +1,72 @@
+# Stage 11 — Approved pre-server recovery baseline (D-021)
+
+**Effective:** 2026-12-06. **Source reviewed:** `4c16e851b1e9c34b0ad58ab64e2d32420b97e21d`. User approved starting the recovery plan after review of Simorgh's failures; this authorizes documentation and subsequent scoped offline preparation, not server purchase, GPU use, protected operations or Stage 12. **R0: IN_PROGRESS; server rental: NO_GO; Stage 11: BLOCKED; Stage 12: NOT_STARTED.** This is the controlling Stage 11 recovery amendment to the project Implementation Plan, D-017 and D-018/D-020, not a rewrite of Stages 01–10 or the architecture guide. Earlier records remain historical. The repository is public; no private data, credentials, topology or restricted artifacts are to be committed.
+
+## 1. Decisions and boundaries
+
+- D-018 (confirmed): production-grade, minimal proven complexity, four layers, Constructor DI, @inject, thin controllers, PostgreSQL and durable worker. No external inference, no weakened validation/security.
+- D-020 (confirmed 2026-11-02): product implementation, safe repeatable temporary-server validation and install/handover package belong to the development team; recipient-specific enterprise identity, network enforcement, key custody, operating policy and final production certification belong to the recipient. The earlier reused D-020 label for conditional shared model reuse is historical; cite it as D-019 shared-reuse option (proposed), not a second confirmed D-020.
+- D-021 (confirmed recovery direction, 2026-12-06): run R0 offline before renting another server, then R1–R5 in sequence on an authorized isolated environment; distinguish PRODUCT_VALIDATED from ORGANIZATION_PRODUCTION_ACCEPTED. Product handover may be reported independently once R1–R5 product assertions pass. The original Stage 11 acceptance ledger remains intact and full original Stage 11/Stage 12 production acceptance is not waived; destination-specific outstanding assertions are PENDING_ORGANIZATION in the separate matrix, never PASS. Stage 12 requires full Stage 11 gate and separate deployment permission.
+- D-019 options remain proposed; specific deployment topology, hardware, candidate model revisions/runtime, thresholds, expert corpus and rental cap remain OPEN. Existing mandatory two-model comparison remains; no waiver inferred. No business-approved rubric or official grade before formal acceptance under D-015. R0 must resolve technical trial values before the live run, not invent recipient policy.
+- Authorization: synthetic data only on rented test infrastructure unless separately approved; use a single recorded owner-approved bounded test campaign rather than ad hoc per-request approval on dedicated resources. No operations outside that campaign, no changes to other workloads, no public inference endpoint, no real confidential data or uncontrolled egress. A breach, OOM or exceeded approved budget stops execution. Access/privilege and operational authorization remain prerequisites.
+
+## 2. Evidence and engineering conclusions
+
+Historical operator reports (not new tests): prior shared model Qwen3-8B-AWQ/vLLM 0.10.2, RTX 3090 24 GiB shared; 45s deadline failures, 256-token truncated JSON; structured/unconstrained A/B 29.118s/2.327s both invalid; quote-only single criterion valid speech 18.37s and media 31.70s; research 35.887s failed MODEL_RULE_ABSTENTION_HAS_SCORE_OR_EVIDENCE. Last research prompt experiment was offline-only. Shared decode metrics suggest decoding dominates but do not prove an isolated root cause. See verification/03, 05 and 06. No new model selection, accuracy or performance claim.
+
+The reviewed PsqlDbContext uses get_test_database_url() to construct its engine (development/loopback/test DB only); worker policy and main reject non-development; production YAML defaults LLM/Worker/HTTP security false. ProtectedEvaluationExecutor exists and synthetic isolated DB E2E is documented. Implement an explicit authorized staging composition, not removal of guards or blanket activation. Inspect config, migrations, auth, crypto, provider and deployment artifacts before modifying code.
+
+AI wire contract: proposed quote-only exact unique source matching and deterministic Unicode codepoint half-open offsets in Python; absent/ambiguous quote rejected. Preserve full final CriterionInference, rubric anchors and report fields. Assessed must carry valid score/evidence; not_assessed must carry null score and empty evidence, both with valid reason. Reject contradictory/extra/duplicate/malformed/truncated output; never silently repair or delete fields. Model supplies semantic judgments; Python computes weights/coverage/overall score and verifies evidence. Candidate wire schemas and decoding modes must be tested with the same final strict validator, including long texts; quote-only is experimental until promoted by reviewed tests and real evidence.
+
+## 3. R0 — offline no-rental gate
+
+| ID | Deliverable and exit evidence | State |
+|---|---|---|
+| R0-01 | Approved scope, decision references, blocker/owner classification and complete 56-ID mapping; reconcile source plan and repo records | IN_PROGRESS (documentation changes prepared; verify commit and source plan synchronization) |
+| R0-02 | Explicit safe staging DB, migration, worker and service composition; configuration/secret validation, negative tests and real isolated PostgreSQL + Stub E2E | NOT_RUN |
+| R0-03 | Versioned AI wire candidates, parser/strict schema/quote/abstention, long text and regression fixtures across 18 criteria; no weakening of report | NOT_RUN |
+| R0-04 | Versioned permissible Persian development/calibration/holdout corpus, 18-criterion coverage, edge cases, group-disjoint splits, expert labels separate from fixtures | OPEN |
+| R0-05 | Freeze technical trial acceptance thresholds with owner (valid raw output, quality/MAE, evidence relevance, unsupported claims, abstention, job p95, failure rate, throughput, VRAM, repeatability, budget) before holdout | OPEN |
+| R0-06 | Reproducible installation from clean CPU-only environment: pinned artifacts/dependencies, DB migration, auth, key references, health, backup/restore, Stub E2E | NOT_RUN |
+| R0-07 | Bounded reproducible runner, dry run without network/GPU, run manifest and safe per-request phase/failure evidence, stop on budget/failure, no auto retry | NOT_RUN |
+| R0-08 | Two candidate artifact/runtime plans; GPU VRAM incl. weight/KV/overhead, CPU/RAM/storage, isolation, allowed artifact import, authorized hours and cost ceiling | OPEN |
+| R0-09 | Pinned release candidate, real eligible CI suite and isolated DB/migrations, reviewed diff, secret/data leak review, no skipped mandatory offline check | NOT_RUN |
+
+R0 PASS requires all nine items evidenced. It is not GPU/AI quality acceptance. No server acquisition before R0 PASS. Prior offline CI and synthetic results are historical and do not close these new gates. Work in order R0-01 → R0-02 → R0-03 → R0-04/05 → R0-06/07/08 → R0-09; obtain explicit decisions where ownership, quality or spending is required. No runtime code modification in this documentation commit.
+
+## 4. Authorized test-server gates
+
+| Gate | Exit evidence |
+|---|---|
+| R1 Provision | clean installation pinned manifest; GPU/driver/storage, artifact hashes/license and actual runtime/tokenizer verification; private services, authorized test identity and real no-egress baseline |
+| R2 Feasibility | two candidates sequentially; full strict output across 18 criteria and both status branches where applicable; fixed prompt/tokenizer/schema/settings and case IDs; record full generation, per-request phase timing, failures and resources. Reject candidates not meeting frozen technical thresholds |
+| R3 Quality | locked, group-disjoint expert-labeled holdout in speech/media/research, compare both candidates on identical protocol; MAE/agreement, relevance/exact match, unsupported claims, abstention/coverage, injection, long input, repeatability; choose or REASSESSMENT_REQUIRED |
+| R4 Protected E2E | authenticated API → encrypted DB → fenced worker → real internal model → validated/encrypted report, all three domains; tenant and auth negatives, idempotency, privacy, real test-environment no-egress and logs |
+| R5 Performance/recovery | job/criterion latency p50/p95, throughput, peak VRAM, queue and failure rates under approved load, crash/restart/restore and rollback; complete install/handover bundle and independent review |
+
+A gate may not be marked PASS from HTTP 200, partial JSON, Mock results, or a single successful criterion. Freeze acceptance values before trials; record failed attempts, denominators, actual configuration and limitations. Use same workload, comparable full valid outputs, one hypothesis at a time; don't inflate output cap or deadline without tokenizer/measurement evidence. Run no GPU work now. Required accepted backend output validity: 100% strict validation; raw generation success rate and semantic quality thresholds remain OPEN. No official score from candidate rubrics.
+
+## 5. Original ledger and ownership
+
+The original 56 IDs and oracles remain in the [traceability ledger](../verification/01_test_strategy_and_traceability.md); the [updated responsibility matrix](../verification/14_stage11_product_handoff_scope_matrix.md) maps each to one primary R1–R5 gate, 40 primary PRODUCT_TEST and 16 primary ORGANIZATION_HANDOVER. These primary roles are routing, not waiver: for each mixed oracle, test application assertion in product environment and retain recipient-specific assertion for destination acceptance, with separate evidence. An original ID stays PENDING_SERVER until its complete original oracle is satisfied. Product-specific and recipient-specific results must be independently recorded per assertion; no automatic closure. A named owner and permission are still required before real operations.
+
+## 6. Current blockers (no historical evidence overwritten)
+
+| Blocker | Offline action | Server action | Recipient-specific action |
+|---|---|---|---|
+| B11-01 | R0-08 campaign/permission template | R1 actual isolation, bounded permission | destination authorization |
+| B11-02 | R0-08 model/runtime candidate manifest | R1/R2 verified artifacts, license/runtime | recipient import policy |
+| B11-03 | R0-03/04/05 contract, corpus, thresholds | R2/R3 actual quality comparison | business/SME acceptance |
+| B11-04 | R0-02/06 signed identity, role, transport config tests | R4 real test identity/TLS negatives | IdP/PKI/revocation |
+| B11-05 | R0-02/06 key lifecycle, encryption, restore checks | R4/R5 safe encrypted deployment/restore | retention/key custody/rotation |
+| B11-06 | R0-02 staging deployability (protected executor already exists) | R4 real protected end-to-end | destination deployment |
+| B11-07 | R0-02/06/09 config/logging and supply chain checks | R1/R4 actual test environment No-Egress/logging | corporate firewall/monitoring |
+| B11-08 | R0-05/07/08 workload and budget | R5 measured load/restore | production SLO/RPO/RTO |
+| B11-09 | R0-03/04/05 candidate rubric/review rules | R3/R4 quality and scoped review | formal business policy |
+| B11-10 | R0-06 runbook/metrics/backup | R5 restore/incident rehearsal | operational ownership |
+
+All ten blockers remain open until the relevant evidence is obtained. Full production acceptance remains pending; product-specific completion must not be delayed by unrelated enterprise procurement, nor claim corporate controls have passed.
+
+## 7. Progress
+
+Documentation reconciliation only; no code, GPU, DB migration, production operations, secret changes, rental or new runtime tests performed. R0-01 closure evidence requires verified Git diff, matrix integrity and synchronization of the user-held source plan; other eight R0 items are open or not run. Next task after R0-01 is R0-02 targeted staging deployability review and implementation, not GPU operation.

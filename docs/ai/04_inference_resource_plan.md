@@ -1,5 +1,8 @@
 # Stage 03 — برنامه مشروط منابع Inference داخلی
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](../requirements/08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. R0-08 requires approved cost/hours, isolation, two sequential candidate artifact plans and calculated weight/KV/runtime overhead before rental; previous Simorgh hardware is historical only. New host inventory remains UNVERIFIED.
+
+
 > وضعیت: `UNVERIFIED_HARDWARE / NO_CAPACITY_BASELINE` · 2026-10-21. محاسبات این سند **برآورد تحلیلی** هستند، نه اندازه‌گیری GPU، مشخصات خرید سخت‌افزار یا مجوز Deployment.
 
 ## ۱. مشخصات واقعی موردنیاز از سرور داخلی

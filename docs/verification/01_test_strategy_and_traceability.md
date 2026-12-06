@@ -1,5 +1,8 @@
 # Stage 11 — On-Premise Test Strategy and Traceability
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](../requirements/08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. The original 56 IDs and acceptance oracles below are unchanged. The updated [responsibility matrix](14_stage11_product_handoff_scope_matrix.md) assigns a primary R1–R5 gate and separate product/recipient evidence. Product and recipient assertions are not interchangeable.
+
+
 **Initiated:** 2026-10-28 · **Status:** `BLOCKED` (mandatory organization preflight incomplete) · **Baseline source:** `9db6025a6a2639928c6536e23c028684caea22f5` on `main`.
 **Scope:** Stage 11 only, D-017. This document is a plan/ledger, **not a test execution report**. The repository is public: do not commit company topology, identities, secrets, private artifact hashes, confidential samples, internal results or restricted log excerpts.
 

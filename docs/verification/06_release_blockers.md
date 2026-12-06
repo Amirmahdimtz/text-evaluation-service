@@ -1,5 +1,8 @@
 # Stage 11 — Release Blocker and Preflight Decision Register
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](../requirements/08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. The current OFFLINE / SERVER / ORGANIZATION action matrix is in section 6 of the recovery baseline. The ten historical blocker IDs and execution evidence remain intact. All open until relevant evidence; no blanket approvals.
+
+
 **Date:** 2026-10-28 · **Overall stage status:** `BLOCKED` · **Next stage:** unauthorized until Stage 11 PASS and separate Production approval. All organizational owners below are **roles from existing documents**, not confirmed signatories.
 
 | ID | Priority | Open prerequisite / blocker | Required accountable owner | Closure evidence |

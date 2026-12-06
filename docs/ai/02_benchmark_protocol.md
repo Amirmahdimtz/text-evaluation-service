@@ -1,5 +1,8 @@
 # Stage 03 — پروتکل تکرارپذیر Benchmark مدل داخلی
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](../requirements/08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. R0-04/05/07 require a prepared 18-criterion fixture/corpus matrix, expert labels, frozen thresholds, two sequential candidate runs, dry-run runner and fixed resource/stop budget before rental. The old 45s deadline is not an accepted SLO; no quality result inferred. R2 feasibility precedes R3 locked holdout.
+
+
 > وضعیت: `PROTOCOL_DRAFT / EXECUTION_PENDING_SERVER` · 2026-10-21 · ردیابی: FR-02/04/06/10/11/12 و NFR-05/08/11/12/13. این پروتکل، Provider یا Engine محصول در Stage 07/08 نیست.
 
 > **D-017 / برنامه v1.1.0:** طراحی Protocol/Manifest و Unit/Negative/Regression Validator در Stage 03 تکمیل و آزموده می‌شود؛ عملیات بخش ۶ که نیازمند GPU، مدل، داده کارشناسی و شبکه سازمان است فقط در Stage 11 اجرا خواهد شد.

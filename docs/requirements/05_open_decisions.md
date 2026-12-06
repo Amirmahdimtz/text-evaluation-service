@@ -1,5 +1,8 @@
 # Open Decisions, Decision Log and Stage 01 Progress
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. D-020 means confirmed 2026-11-02 handoff scope; earlier duplicate shared reuse label is historical D-019 option. D-021 confirms recovery sequencing, not model selection, numeric thresholds, spending or deployment. Current R0 tracker and blocker ownership are in the baseline. Stages 01–10 retain local DONE; product validation and organization acceptance are distinct. All original 56 IDs remain PENDING_SERVER.
+
+
 > **Date:** 2026-10-21 · **Stage 01 status:** `DONE` (internal documentation gates PASSED; cleared for Stage 02 on explicit user request). Employer acceptance deferred to Stage 12 under `D-015`.  
 > **No invented approvals:** OPEN/PROPOSED/CANDIDATE are not CONFIRMED. Generic roles below are proposed approval responsibilities, not verified employer identities.  
 > **Sources:** Implementation Plan §§0,3,4,6,7,10/Stage 01,13–14; Architecture Guide; explicit project instructions.

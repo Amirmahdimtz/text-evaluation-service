@@ -1,5 +1,8 @@
 # Stage07 — Approved-only Internal vLLM Stage11 Runbook
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](../requirements/08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. R0-06 requires a clean CPU-only installation, isolated PostgreSQL/migration, signed auth, secure worker/config and Stub E2E before rental; R1 actual deployment and no-egress proof are separately gated. This existing runbook is not yet a complete clean-host installer.
+
+
 **Status: DOCUMENTED_ONLY, NOT_EXECUTED, 2026-10-28.** No real company model, credentials, endpoint, GPU or vLLM configuration has been approved for this integration.
 
 ## Prerequisites and acceptance procedure

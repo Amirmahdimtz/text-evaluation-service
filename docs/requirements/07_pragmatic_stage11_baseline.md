@@ -1,5 +1,8 @@
 # Stage 11 — Pragmatic Production-Grade Baseline (2026-10-31)
 
+> **2026-12-06 recovery amendment (D-021):** [Current pre-server recovery baseline](08_pre_server_recovery_baseline.md) controls current Stage 11 sequencing and product/recipient boundaries. R0 IN_PROGRESS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. Historical evidence below is preserved; no test is passed by this amendment. Historical B11-06 wording about missing executor is superseded: ProtectedEvaluationExecutor exists; staging DB/worker guards are still development-only. Scope and gates follow D-021; no controls are removed.
+
+
 > **Status:** `PROPOSED_ENGINEERING_BASELINE / NOT_DEPLOYMENT_APPROVAL` · applies to Stage 11 only, before Stage 12. This document records the user's preference for **a useful, standard, maintainable product without unjustified complexity**. The preference is confirmed; specific security/data/quality/service-level choices below are **recommendations pending the appropriate deployment owner or business decision**. It does not supersede confidentiality, the approved architecture guide, the implementation plan's mandatory Stage11 gate, or existing 56 deferred test IDs.
 
 ## 1. Product objective and decision rules
