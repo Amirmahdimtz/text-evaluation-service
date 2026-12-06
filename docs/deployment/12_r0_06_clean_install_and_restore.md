@@ -1,0 +1,46 @@
+# R0-06 — Clean CPU installation and synthetic recovery drill
+
+Status: implementation candidate; actual CI evidence pending. This runbook is for a **dedicated disposable Linux test environment with synthetic data only**, not a production or shared server. D-022 permits offline engineering, not rental/GPU/production operations.
+
+## 1. Artifact preparation (approved public acquisition workstation)
+
+Use a clean checkout pinned to the exact candidate commit; record `git rev-parse HEAD`, OS/architecture, Python 3.12 patch version, pip version and Docker/Compose versions. Existing `Dockerfile.stage11-candidate` is a nonroot fail-closed application image candidate, not an end-to-end stack; this drill uses supervised host Python API/Worker and a dedicated Docker PostgreSQL. Do not mix the two deployment modes.
+
+```bash
+python3.12 -m venv .venv-acquire
+mkdir -p "$APPROVED_WHEELHOUSE"
+.venv-acquire/bin/python -m pip download --only-binary=:all: -r requirements-dev.txt -d "$APPROVED_WHEELHOUSE"
+.venv-acquire/bin/python scripts/verification/build_r0_06_wheel_lock.py "$APPROVED_WHEELHOUSE" > "$APPROVED_LOCK_FILE"
+```
+
+The wheelhouse must be initially empty and match the destination Python/OS/architecture. Preserve the exact wheel bytes, generated lock and approval record together, verifying trusted origin, licenses, vulnerability review and integrity before transfer. The lock includes resolved transitive dependencies; generating it is **not** publisher attestation or proof of bit-reproducible dependency resolution from public indexes. Keep it outside the wheelhouse. Use authorized acquisition of PostgreSQL 17 image; record actual image ID/digest and preserve approved image archive for offline import. Do not download models on the destination. Model/runtime/tokenizer artifacts are R0-08/R1 pending.
+
+## 2. Clean CPU-only install (approved isolated test host)
+
+Transfer source, approved lock and exact wheelhouse via authorized channel. Set variables to the real approved paths; use a clean checkout and new venv. Verify lock/manifest against trusted approval record before installation.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --no-index --no-deps --require-hashes --find-links "$APPROVED_WHEELHOUSE" -r "$APPROVED_LOCK_FILE"
+.venv/bin/python -m pip check
+.venv/bin/python -m pip freeze --all
+docker image inspect postgres:17 >/dev/null
+docker compose version
+.venv/bin/python scripts/verification/stage11_isolated_process_runner.py
+```
+
+Default command is a no-op. No runtime pip download, GPU or model request. Do not substitute an unverified mutable image tag for an approved digest; the runner uses the locally available postgres:17 tag with --pull never. The test image is an engineering fixture only; whole-image provenance/legal/OS CVE and destination no-egress remain pending.
+
+## 3. Explicit disposable test drill (only with host owner approval)
+
+```bash
+.venv/bin/python scripts/verification/stage11_isolated_process_runner.py --execute-isolated --staging-restore
+```
+
+Refuses existing DB/private profile settings, creates a uniquely named Compose project and new `tes_stage11_*` DB with random test credentials and a loopback port. The test generates owner-only temporary YAML and ephemeral RSA/AES and stub credentials, validates the configuration, runs explicit staging Alembic upgrade and schema check, then launches API and Worker with authenticated loopback Stub V2. Signed API request, six criteria, encrypted source/result, provisional score, cross-tenant negatives and prompt provenance are checked. Stops API/Worker, dumps the dedicated database to a 0600 temporary custom-format archive, checks digest, restores into a **new** uniquely named DB in the same dedicated container using transaction/exit-on-error; no --clean/drop. Starts API against restored DB with same keys, checks migration/schema, encrypted data and report equality, cross-tenant denial, then wrong synthetic AES key denial. No new inference on restore. Stops the test container; named volume retained, no destructive cleanup. An archive is temporary synthetic data only, not a retained production backup. Failed stop is a failed run.
+
+## 4. Operational recovery boundary
+
+For actual authorized staging/production: quiesce writers when required by recovery policy; take consistent database snapshot, encrypted backup with authenticated manifest, separately protected versioned key material (never key in archive), retained app/schema/rubric/artifact revisions and custody record. Restore to a new isolated DB, verify manifest and migrations, retrieve the appropriate historical key via authorized secret store, verify authorized reads and wrong-key denial, rehearse worker fencing/queue recovery and reconcile pending jobs before traffic. Do not point existing worker at restored pending jobs until policy/approval is established. Use rollback to prior validated release or forward-fix; never downgrade schema destructively. Require independent restore target and signed operator evidence. Record actual measured RPO/RTO, key rotation, encryption-at-rest and no-egress separately under R5; this drill is not that acceptance.
+
+No confidential data, real model, GPU, actual organizational backup, server purchase or production authorization. CI and R0 tracker determine offline gate status; real platform tests remain PENDING_SERVER.

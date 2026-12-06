@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import socket
@@ -66,12 +67,14 @@ def _invoke(args: list[str], *, env: dict[str, str],
     )
 
 
-def execute_isolated() -> int:
+def execute_isolated(*, staging_restore: bool = False) -> int:
     """Start only a unique loopback-only PostgreSQL container and test processes."""
     forbidden = (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
         "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
+        "TES_STAGE11_PROCESS_PROFILE", "TES_STAGE11_PROCESS_CONTRACT",
+        "TES_STAGE11_RESTORE_CONTAINER_ID",
     )
     if (os.environ.get("TES_ENVIRONMENT", "development") != "development"
             or any(os.environ.get(key) for key in forbidden)):
@@ -91,7 +94,7 @@ def execute_isolated() -> int:
     project = "tes-stage11-" + uuid4().hex[:12]
     user = "tes_stage11"
     password = secrets.token_urlsafe(32)
-    database = "tes_stage05_" + uuid4().hex[:12]
+    database = ("tes_stage11_" if staging_restore else "tes_stage05_") + uuid4().hex[:12]
     port = _free_port()
     env = os.environ.copy()
     env.update({
@@ -108,6 +111,10 @@ def execute_isolated() -> int:
         "TES_STAGE11_PROCESS_E2E": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     })
+    if staging_restore:
+        env["TES_STAGE11_STAGING_DATABASE_URL"] = env.pop("TES_STAGE05_DATABASE_URL")
+        env["TES_STAGE11_PROCESS_PROFILE"] = "staging"
+        env["TES_STAGE11_PROCESS_CONTRACT"] = "openai-chat-quote-only-v2"
     compose = [
         "docker", "compose", "--project-name", project,
         "-f", str(COMPOSE), "--profile", "isolated",
@@ -128,9 +135,21 @@ def execute_isolated() -> int:
         phase = "schema_migration"
         print(json.dumps({"status": "MIGRATING_ISOLATED_TEST_DATABASE",
                           "project": project}), flush=True)
-        _invoke([sys.executable, "-m",
-                 "scripts.verification.run_stage05_migrations", "upgrade"],
-                env=env, suppress_output=True)
+        if staging_restore:
+            # The subprocess test generates private staging settings and migrates
+            # this fresh DB. Identify only our unique Compose service.
+            phase = "restore_container_identity"
+            result = subprocess.run(compose + ["ps", "-q", "postgres"], cwd=ROOT,
+                                    env=env, check=True, capture_output=True,
+                                    text=True, timeout=15)
+            container_id = result.stdout.strip()
+            if not re.fullmatch(r"[a-f0-9]{64}", container_id):
+                raise ValueError("STAGE11_CONTAINER_ID_INVALID")
+            env["TES_STAGE11_RESTORE_CONTAINER_ID"] = container_id
+        else:
+            _invoke([sys.executable, "-m",
+                     "scripts.verification.run_stage05_migrations", "upgrade"],
+                    env=env, suppress_output=True)
         phase = "api_worker_e2e"
         print(json.dumps({"status": "RUNNING_SYNTHETIC_API_WORKER_E2E",
                           "project": project}), flush=True)
@@ -138,7 +157,8 @@ def execute_isolated() -> int:
             sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
             "tests/test_stage11_process_e2e.py",
         ], env=env, suppress_output=True)
-        print(json.dumps({"status": "ISOLATED_PROCESS_E2E_PASS",
+        print(json.dumps({"status": "ISOLATED_STAGING_RESTORE_PASS" if staging_restore
+                          else "ISOLATED_PROCESS_E2E_PASS",
                           "project": project, "gpu_requests": 0}), flush=True)
         return 0
     except Exception:
@@ -156,19 +176,25 @@ def execute_isolated() -> int:
             except Exception:
                 print(json.dumps({"status": "ISOLATED_TEST_DATABASE_STOP_FAILED",
                                   "project": project}), flush=True)
+                # A failed cleanup must not produce an overall successful run.
+                raise IsolatedRunFailed("compose_stop") from None
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute-isolated", action="store_true",
                         help="Create and stop a new dedicated Docker test DB.")
+    parser.add_argument("--staging-restore", action="store_true",
+                        help="Also drill backup/restore on a new synthetic staging DB.")
     arguments = parser.parse_args(argv)
+    if arguments.staging_restore and not arguments.execute_isolated:
+        parser.error("--staging-restore requires --execute-isolated")
     if not arguments.execute_isolated:
         print(json.dumps({"status": "DRY_RUN_NO_DOCKER_NO_NETWORK",
                           "execution_requires": "--execute-isolated"}))
         return 0
     try:
-        return execute_isolated()
+        return execute_isolated(staging_restore=True) if arguments.staging_restore else execute_isolated()
     except Exception as exc:
         # Return an allowlisted phase only, never the exception or its arguments.
         phase = exc.phase if isinstance(exc, IsolatedRunFailed) else "environment"

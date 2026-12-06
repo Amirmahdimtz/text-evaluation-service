@@ -30,6 +30,8 @@ import yaml
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from sqlalchemy import select
+from sqlalchemy.engine import make_url
+from scripts.verification.stage11_synthetic_restore import restore_synthetic_database
 
 from src.core.services.text_evaluation.rubric_schema import RubricSnapshot
 from src.infrastructure.context.sql_db.psql_dbcontext import (
@@ -382,6 +384,63 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
                     assert denied.status_code == 403
             asyncio.run(_seed_and_verify(org=org, after=True))
             assert stub.request_count == 6
+            restore_container = os.environ.get("TES_STAGE11_RESTORE_CONTAINER_ID")
+            if restore_container is not None:
+                assert profile == "staging"
+                # Quiesce both processes before the consistent test backup.
+                _stop_child(worker)
+                _stop_child(api)
+                worker = api = None
+                restored_url = restore_synthetic_database(
+                    source_url=get_staging_database_url(),
+                    container_id=restore_container,
+                    directory=Path(folder),
+                )
+                assert make_url(restored_url).database != make_url(get_staging_database_url()).database
+                env["TES_STAGE11_STAGING_DATABASE_URL"] = restored_url
+                monkeypatch.setenv("TES_STAGE11_STAGING_DATABASE_URL", restored_url)
+                subprocess.run(
+                    [sys.executable, "-m", "scripts.verification.run_stage05_migrations",
+                     "check", "--staging"], cwd=ROOT, env=env, check=True, timeout=60,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                asyncio.run(_seed_and_verify(org=org, after=True))
+                api = subprocess.Popen(
+                    [sys.executable, "-m", "src.host.app"],
+                    cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                _wait_for_api(api, base_url)
+                with httpx.Client(base_url=base_url, timeout=2.0, trust_env=False) as client:
+                    restored = client.get(path, headers={
+                        "Authorization": "Bearer " + _access_token(private_key, org),
+                    })
+                    assert restored.status_code == 200
+                    assert restored.json() == report
+                    denied = client.get(path, headers={
+                        "Authorization": "Bearer " + _access_token(
+                            private_key, "synthetic-other-organization"),
+                    })
+                    assert denied.status_code == 404
+                _stop_child(api)
+                api = None
+                # A syntactically valid but unrelated AES key must not decrypt
+                # recovered criterion details. Never modify a real secret store.
+                wrong_env = dict(env)
+                wrong_env["TES_STAGE11_PROCESS_AES"] = base64.b64encode(os.urandom(32)).decode()
+                api = subprocess.Popen(
+                    [sys.executable, "-m", "src.host.app"],
+                    cwd=ROOT, env=wrong_env, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                _wait_for_api(api, base_url)
+                with httpx.Client(base_url=base_url, timeout=2.0, trust_env=False) as client:
+                    denied = client.get(path, headers={
+                        "Authorization": "Bearer " + _access_token(private_key, org),
+                    })
+                    assert denied.status_code >= 400
+                    assert SOURCE not in denied.text
+                assert stub.request_count == 6
     finally:
         if worker is not None:
             _stop_child(worker)

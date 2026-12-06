@@ -135,3 +135,33 @@ def test_runner_succeeds_with_mocked_isolated_operations(monkeypatch, capsys):
     assert any("upgrade" in args for args in calls)
     assert any("pytest" in args for args in calls)
     assert any("stop" in args for args in calls)
+
+
+def test_restore_opt_in_requires_execute(monkeypatch):
+    monkeypatch.setattr(runner, "execute_isolated", lambda **kw: pytest.fail("must not execute"))
+    with pytest.raises(SystemExit) as exc:
+        runner.main(["--staging-restore"])
+    assert exc.value.code == 2
+
+
+def test_cleanup_failure_is_not_success(monkeypatch, capsys):
+    for key in ("TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
+                "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+                "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
+                "TES_STAGE11_PROCESS_PROFILE", "TES_STAGE11_PROCESS_CONTRACT",
+                "TES_STAGE11_RESTORE_CONTAINER_ID"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TES_ENVIRONMENT", "development")
+
+    async def ready(_env):
+        pass
+
+    def invoke(args, **kwargs):
+        if "stop" in args:
+            raise RuntimeError("synthetic-secret-marker")
+
+    monkeypatch.setattr(runner, "_invoke", invoke)
+    monkeypatch.setattr(runner, "_wait_for_database", ready)
+    assert runner.main(["--execute-isolated"]) == 2
+    result = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert result["failure_phase"] == "compose_stop"
