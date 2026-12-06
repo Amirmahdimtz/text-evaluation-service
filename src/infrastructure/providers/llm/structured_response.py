@@ -27,6 +27,7 @@ class _CriterionContent(BaseModel):
     strengths: list[str] = Field(max_length=32)
     weaknesses: list[str] = Field(max_length=32)
     recommendations: list[str] = Field(max_length=32)
+
     def _check_status_and_content(self, evidence: list) -> None:
         if self.status == "assessed":
             if self.score is None or not evidence:
@@ -40,10 +41,9 @@ class _CriterionContent(BaseModel):
                 raise ValueError("LLM_INVALID_COMMENT")
 
 
-
 class CriterionInference(_CriterionContent):
-    """Final strict application contract, including original-source offsets."""
-
+    # Preserve the exact v1 JSON Schema fingerprint: a docstring becomes
+    # a JSON Schema description and changes the historical wire contract.
     evidence: list[OriginalEvidence] = Field(max_length=32)
 
     @model_validator(mode="after")
