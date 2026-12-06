@@ -178,8 +178,35 @@ def test_staging_restore_refuses_unverified_image(monkeypatch, capsys):
     monkeypatch.setenv("TES_ENVIRONMENT", "development")
     calls = []
     monkeypatch.setattr(runner, "_invoke", lambda args, **kw: calls.append(args))
-    monkeypatch.setattr(runner.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout='[]'))
+    monkeypatch.setattr(runner.sys, "platform", "linux")
+    monkeypatch.delenv("DOCKER_HOST", raising=False)
+    monkeypatch.delenv("DOCKER_CONTEXT", raising=False)
+    monkeypatch.setattr(runner.subprocess, "run", lambda args, **kw: SimpleNamespace(
+        stdout="unix:///var/run/docker.sock" if "context" in args else "[]"))
     assert runner.main(["--execute-isolated", "--staging-restore"]) == 2
     result = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert result["failure_phase"] == "restore_image_digest"
     assert all("up" not in args for args in calls)
+
+
+@pytest.mark.parametrize("platform,host,context", [
+    ("win32", None, None), ("linux", "tcp://example.invalid:2375", None),
+    ("linux", None, "remote-context"),
+])
+def test_restore_refuses_nonlocal_docker_before_any_action(monkeypatch, capsys, platform, host, context):
+    for key in ("TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
+                "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+                "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
+                "TES_STAGE11_PROCESS_PROFILE", "TES_STAGE11_PROCESS_CONTRACT",
+                "TES_STAGE11_RESTORE_CONTAINER_ID", "DOCKER_HOST", "DOCKER_CONTEXT"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TES_ENVIRONMENT", "development")
+    monkeypatch.setattr(runner.sys, "platform", platform)
+    if host:
+        monkeypatch.setenv("DOCKER_HOST", host)
+    if context:
+        monkeypatch.setenv("DOCKER_CONTEXT", context)
+    monkeypatch.setattr(runner, "_invoke", lambda *a, **kw: pytest.fail("Docker forbidden"))
+    monkeypatch.setattr(runner.subprocess, "run", lambda *a, **kw: pytest.fail("Docker forbidden"))
+    assert runner.main(["--execute-isolated", "--staging-restore"]) == 2
+    assert json.loads(capsys.readouterr().out.splitlines()[-1])["failure_phase"] == "restore_local_docker_required"

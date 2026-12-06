@@ -81,9 +81,24 @@ def execute_isolated(*, staging_restore: bool = False) -> int:
             or any(os.environ.get(key) for key in forbidden)):
         raise RuntimeError("STAGE11_EXISTING_ENVIRONMENT_REFUSED")
 
-    # Validate prerequisites before creating any Docker resource.
+    # A skipped POSIX integration test or a remote Docker context must never
+    # masquerade as a successful local staging restore.
+    if staging_restore and (
+        sys.platform != "linux" or os.environ.get("DOCKER_HOST")
+        or os.environ.get("DOCKER_CONTEXT")
+    ):
+        raise IsolatedRunFailed("restore_local_docker_required")
     phase = "image_check"
     try:
+        if staging_restore:
+            phase = "restore_local_docker_required"
+            context = subprocess.run(
+                ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+                env=os.environ.copy(), check=True, capture_output=True, text=True, timeout=15,
+            )
+            if context.stdout.strip() != "unix:///var/run/docker.sock":
+                raise ValueError("STAGE11_LOCAL_DOCKER_REQUIRED")
+        phase = "image_check"
         _invoke(["docker", "image", "inspect", "postgres:17"],
                 env=os.environ.copy(), suppress_output=True)
         if staging_restore:
