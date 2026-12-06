@@ -195,6 +195,7 @@ class ObservedProvider(LocalLlmProvider):
         try:
             result = await super()._send(method, path, payload)
             self.observation.update(_response_metadata(result))
+            self.observation["model_identity_match"] = result.get("model") == self._config.model_id
             return result
         finally:
             self.observation["dispatch_wall_ms"] = round((time.monotonic() - started) * 1000)
@@ -273,7 +274,8 @@ async def run_slot_async(provider, *, run_id, seconds, deadline, emit):
                 halted = True
                 # Only a plain schema rejection/incomplete output eliminates
                 # this slot without globally blocking subsequent operator slots.
-                fatal = row["error_code"] not in {"LLM_SCHEMA_REJECTED", "LLM_INCOMPLETE_GENERATION"}
+                fatal = (row["error_code"] not in {"LLM_SCHEMA_REJECTED", "LLM_INCOMPLETE_GENERATION"}
+                         or (provider.observation or {}).get("model_identity_match") is False)
             row.update(wall_ms=round((time.monotonic()-started)*1000),
                        dispatches=provider.dispatches-before,
                        observation=provider.observation)
@@ -317,6 +319,19 @@ def _private_read(path: Path) -> bytes:
 def _create(path: Path):
     return os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600),
                      "w", encoding="utf-8")
+
+
+def _receipt(path: Path, content: str) -> None:
+    """Persist marker and directory entry before allowing another slot."""
+    with _create(path) as stream:
+        stream.write(content + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _gpu_snapshot():
@@ -384,10 +399,7 @@ def execute(directory: Path, slot: str) -> dict:
             if _private_read(binding).decode("ascii").strip() != fingerprint:
                 raise ValueError("CAMPAIGN_CHANGED")
         else:
-            with _create(binding) as stream:
-                stream.write(fingerprint + "\n")
-                stream.flush()
-                os.fsync(stream.fileno())
+            _receipt(binding, fingerprint)
         if (directory / "HALTED").exists():
             raise ValueError("CAMPAIGN_HALTED")
         # A claim without a terminal receipt is an interrupted run: no replay
@@ -425,10 +437,8 @@ def execute(directory: Path, slot: str) -> dict:
                 result["status"] = "SLOT_ABORTED"
             emit({"event": "RUN_FINISHED", **result})
             if result["global_halt"]:
-                with _create(directory / "HALTED") as stream:
-                    stream.write(run_id + "\n")
-            with _create(directory / (slot + ".done")) as stream:
-                stream.write(run_id + "\n")
+                _receipt(directory / "HALTED", run_id)
+            _receipt(directory / (slot + ".done"), run_id)
             return result
 
 

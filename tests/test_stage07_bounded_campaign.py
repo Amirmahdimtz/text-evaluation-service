@@ -77,9 +77,9 @@ def simulate(manifest, slot, fail_at=None, failure="schema", deadline=30):
         payload = {"criterion_code": code, "status": "assessed", "score": 4,
                    "reason": "PRIVATE_MARKER", "strengths": [], "weaknesses": [],
                    "recommendations": [], "evidence": evidence}
-        if len(calls) == fail_at:
+        if len(calls) == fail_at and failure == "schema":
             payload["score"] = 99
-        return httpx.Response(200, json={"model": body["model"],
+        return httpx.Response(200, json={"model": "unexpected-model" if len(calls) == fail_at and failure == "identity" else body["model"],
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(payload)}}],
             "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}})
     async def run():
@@ -107,7 +107,7 @@ def test_full_slot_all_four_combinations(manifest, slot):
     assert novelty[0]["dispatches"] == 0 and novelty[0]["assessment_status"] == "not_assessed"
 
 
-@pytest.mark.parametrize("fail_at,kind,halt", [(2,"schema",False),(5,"schema",False),(2,"http",True)])
+@pytest.mark.parametrize("fail_at,kind,halt", [(2,"schema",False),(5,"schema",False),(2,"http",True),(2,"identity",True)])
 def test_stop_after_first_failure_no_retry(manifest, fail_at, kind, halt):
     result, calls, events = simulate(manifest, "1-v2", fail_at, kind)
     assert len(calls) == fail_at
@@ -136,3 +136,72 @@ def test_whole_criterion_timeout(manifest):
     result = asyncio.run(run())
     assert result["failed"] == 1 and result["not_run"] == 20
     assert result["global_halt"] and result["generation_dispatches"] == 1
+
+
+@pytest.fixture
+def campaign_dir(tmp_path, monkeypatch, manifest):
+    import os
+    import sys
+    if sys.platform != "linux":
+        pytest.skip("Linux-only campaign journal")
+    folder = tmp_path / "private"
+    folder.mkdir(mode=0o700)
+    path = folder / "approval.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    path.chmod(0o600)
+    monkeypatch.setattr(runner, "_require_live_environment", lambda data: None)
+    monkeypatch.setattr(runner, "_gpu_snapshot", lambda: [{"total_mib": 1000, "used_mib": 10,
+                                                           "utilization_percent": 0}])
+    return folder
+
+
+def test_persistent_slot_claim_and_manifest_binding(monkeypatch, campaign_dir, manifest):
+    calls = []
+    async def fake_live(data, slot, emit, run_id, deadline):
+        calls.append(slot)
+        return {"status": "SLOT_FEASIBILITY_PASS", "global_halt": False, "run_id": run_id}
+    monkeypatch.setattr(runner, "_live_slot", fake_live)
+    assert runner.execute(campaign_dir, "1-v1")["status"] == "SLOT_FEASIBILITY_PASS"
+    with pytest.raises(FileExistsError):
+        runner.execute(campaign_dir, "1-v1")
+    assert calls == ["1-v1"]
+    assert (campaign_dir / "1-v1.jsonl").stat().st_mode & 0o777 == 0o600
+    manifest["port"] += 1
+    (campaign_dir / "approval.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="CAMPAIGN_CHANGED"):
+        runner.execute(campaign_dir, "1-v2")
+    assert calls == ["1-v1"]
+
+
+def test_interrupted_slot_prevents_next_slot(monkeypatch, campaign_dir):
+    (campaign_dir / "1-v1.jsonl").write_text("interrupted\n")
+    monkeypatch.setattr(runner, "_live_slot", lambda *a: pytest.fail("live"))
+    with pytest.raises(ValueError, match="CAMPAIGN_INTERRUPTED"):
+        runner.execute(campaign_dir, "2-v1")
+
+
+def test_fatal_result_halts_other_slots(monkeypatch, campaign_dir):
+    async def fake_live(data, slot, emit, run_id, deadline):
+        return {"status": "SLOT_FEASIBILITY_FAIL", "global_halt": True, "run_id": run_id}
+    monkeypatch.setattr(runner, "_live_slot", fake_live)
+    assert runner.execute(campaign_dir, "1-v1")["global_halt"]
+    assert (campaign_dir / "HALTED").exists()
+    with pytest.raises(ValueError, match="CAMPAIGN_HALTED"):
+        runner.execute(campaign_dir, "2-v1")
+
+
+def test_concurrent_campaign_lock_refused(monkeypatch, campaign_dir):
+    import fcntl
+    monkeypatch.setattr(runner, "_live_slot", lambda *a: pytest.fail("live"))
+    with (campaign_dir / "campaign.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(BlockingIOError):
+            runner.execute(campaign_dir, "1-v1")
+
+
+def test_private_manifest_symlink_refused(campaign_dir):
+    path = campaign_dir / "approval.json"
+    path.rename(campaign_dir / "real.json")
+    path.symlink_to(campaign_dir / "real.json")
+    with pytest.raises(OSError):
+        runner.execute(campaign_dir, "1-v1")
