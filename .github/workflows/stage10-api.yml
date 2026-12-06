@@ -155,3 +155,9 @@ jobs:
           TES_STAGE11_PROCESS_E2E: "1"
           TES_STAGE11_PROCESS_PROFILE: staging
         run: python -m pytest -q -p no:cacheprovider tests/test_stage11_process_e2e.py
+      - name: Actual staging E2E with quote-only v2 candidate and persisted prompt provenance
+        env:
+          TES_STAGE11_PROCESS_E2E: "1"
+          TES_STAGE11_PROCESS_PROFILE: staging
+          TES_STAGE11_PROCESS_CONTRACT: openai-chat-quote-only-v2
+        run: python -m pytest -q -p no:cacheprovider tests/test_stage11_process_e2e.py

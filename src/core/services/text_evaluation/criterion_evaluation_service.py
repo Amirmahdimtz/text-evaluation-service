@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from src.core.services.text_evaluation.rubric_schema import RubricCriterion
 from src.infrastructure.di.inject import inject
 from src.infrastructure.providers.llm.local_llm_provider import LocalLlmProvider
-from src.infrastructure.providers.llm.structured_response import CriterionInference
+from src.infrastructure.providers.llm.structured_response import CriterionInference, QUOTE_CONTRACT_V2
 
 PROMPT_VERSION = "stage08-prompt-candidate-0.3"
+QUOTE_ONLY_PROMPT_VERSION = "stage08-prompt-candidate-0.4-quote-only-v2"
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,12 @@ class CriterionEvaluationService:
     def __init__(self, provider: LocalLlmProvider) -> None:
         self._provider = provider
 
+    @property
+    def prompt_version(self) -> str:
+        return (QUOTE_ONLY_PROMPT_VERSION
+                if getattr(self._provider, "wire_contract_version", None) == QUOTE_CONTRACT_V2
+                else PROMPT_VERSION)
+
     def declared_provenance(self) -> dict[str, object]:
         return self._provider.declared_configuration()
 
@@ -53,7 +60,7 @@ class CriterionEvaluationService:
         if criterion.criterion_code == "research_novelty":
             return abstain(criterion.criterion_code, "UNVERIFIED_SOURCE")
         instructions = json.dumps({
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": self.prompt_version,
             "criterion_code": criterion.criterion_code,
             "operational_definition": criterion.operational_definition,
             "evaluation_instructions": criterion.evaluation_instructions,
@@ -70,8 +77,10 @@ class CriterionEvaluationService:
                 "weaknesses and recommendations; avoid repeating a claim across fields. "
                 "Use empty arrays for unsupported strengths, weaknesses or recommendations, "
                 "but include all JSON fields and every evidence quote required by this rubric. "
-                "Preserve exact original quotes and offsets; never abbreviate evidence, "
-                "omit necessary justification, fabricate support, or truncate JSON."
+                + ("Preserve exact unique original quote strings; do not supply offsets; "
+                   if self.prompt_version == QUOTE_ONLY_PROMPT_VERSION
+                   else "Preserve exact original quotes and offsets; ")
+                + "never abbreviate evidence, omit necessary justification, fabricate support, or truncate JSON."
             ),
         }, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         if len(instructions) > 10000:
@@ -97,7 +106,7 @@ class CriterionEvaluationService:
                 quality_flags=("HUMAN_REVIEW_REQUIRED",),
             )
         for item in result.evidence:
-            if (item.end_offset <= item.start_offset
+            if (not 0 <= item.start_offset < item.end_offset <= len(original_text)
                     or original_text[item.start_offset:item.end_offset] != item.quote):
                 return abstain(criterion.criterion_code, "EVIDENCE_UNVERIFIABLE")
         # Semantic relevance, truth and contradiction are NOT verifiable by
@@ -144,7 +153,8 @@ class CriterionEvaluationService:
             quote, start, end = part.evidence[0]
             global_start = chunk.start_offset + start
             global_end = chunk.start_offset + end
-            if original_text[global_start:global_end] != quote:
+            if (not 0 <= global_start < global_end <= len(original_text)
+                    or original_text[global_start:global_end] != quote):
                 return abstain(code, "DOCUMENT_OFFSET_MISMATCH")
             snippets.append((quote, global_start))
 

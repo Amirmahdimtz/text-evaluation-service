@@ -15,7 +15,9 @@ import httpx
 from pydantic import ValidationError
 
 from src.infrastructure.providers.llm.local_llm_provider import LlmProviderError, LocalLlmProvider
-from src.infrastructure.providers.llm.structured_response import CriterionInference, decode_criterion_response
+from src.infrastructure.providers.llm.structured_response import (
+    CriterionInference, decode_criterion_response, source_anchor_unique,
+)
 
 _METRICS_URL = "http://127.0.0.1:8000/metrics"
 _MAX_METRICS_BYTES = 2 * 1024 * 1024
@@ -384,20 +386,15 @@ def _quote_only_schema() -> dict:
 
 def _source_anchor_unique(*, source_text: str, quote: str) -> tuple[int, int]:
     """No normalization or fuzzy relocation; ambiguous/absent quotes fail closed."""
-    if not isinstance(quote, str) or not 1 <= len(quote) <= 4096:
-        raise LlmProviderError(
-            "LLM_SCHEMA_REJECTED", failure_kind="SCHEMA_EVIDENCE_INVALID",
-        )
-    start = source_text.find(quote)
-    if start < 0:
-        raise LlmProviderError(
-            "LLM_SCHEMA_REJECTED", failure_kind="EVIDENCE_QUOTE_NOT_FOUND",
-        )
-    if source_text.find(quote, start + 1) >= 0:
-        raise LlmProviderError(
-            "LLM_SCHEMA_REJECTED", failure_kind="EVIDENCE_QUOTE_AMBIGUOUS",
-        )
-    return start, start + len(quote)
+    try:
+        return source_anchor_unique(source_text=source_text, quote=quote)
+    except ValueError as exc:
+        category = {
+            "LLM_QUOTE_INVALID": "SCHEMA_EVIDENCE_INVALID",
+            "LLM_QUOTE_NOT_FOUND": "EVIDENCE_QUOTE_NOT_FOUND",
+            "LLM_QUOTE_AMBIGUOUS": "EVIDENCE_QUOTE_AMBIGUOUS",
+        }.get(str(exc), "SCHEMA_EVIDENCE_INVALID")
+        raise LlmProviderError("LLM_SCHEMA_REJECTED", failure_kind=category) from None
 
 
 

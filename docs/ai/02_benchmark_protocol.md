@@ -179,3 +179,13 @@ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/benchmark/validate_stage03_ou
 ### Stage11 offline validation evidence (2026-10-31)
 
 The backward-compatible optional `--by-domain` reporting was verified by GitHub Actions [run `41192672964`](https://github.com/Amirmahdimtz/text-evaluation-service/actions/runs/41192672964) on commit `c9110b8`: **41 synthetic benchmark unit tests PASS**, `56` provider stub tests PASS and `379` broad non-DB tests PASS (`8` skipped). These counts are CI tests, **not golden dataset samples or actual model results**. Run the CLI on approved *local* JSONL datasets only, keep all confidential outputs and even restricted aggregate results in internal storage, and do not infer MAE or AI accuracy without adjudicated reference labels. The real two-model/three-domain benchmark remains `PENDING_SERVER`.
+
+
+### R0-03 versioned wire candidates (2026-12-06)
+
+| Contract | Evidence | Branch and prompt | Status |
+|---|---|---|---|
+| openai-chat-json-schema-v1 | original source_kind, quote, model offsets | existing stage08-prompt-candidate-0.3; strict bounds/grounding | default comparison baseline |
+| openai-chat-quote-only-v2 | array of exact quote strings; Python derives source kind and unique Unicode offsets | explicit assessed/not_assessed constraints in root object anyOf and independent validator; stage08-prompt-candidate-0.4-quote-only-v2 | offline candidate; real runtime/quality PENDING_SERVER |
+
+Use the same rubric/criterion/source/model/runtime and measured budget when comparing; v2 differs from historical experimental object-based quote-only wire format. Do not mix the historical measurements with v2. Preserve full final CriterionInference and Python scoring; no official grade or real quality inference from stub. Research novelty stays not_assessed without authorized corpus. Runtime support for branch schema and acceptable latency are unverified; if unsupported record failure and reassess explicitly, no automatic fallback or validator relaxation.

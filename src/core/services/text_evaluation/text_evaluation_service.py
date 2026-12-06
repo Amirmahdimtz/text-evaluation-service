@@ -6,7 +6,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from src.core.services.text_evaluation.criterion_evaluation_service import (
-    CriterionAssessment, CriterionEvaluationService, PROMPT_VERSION, abstain,
+    CriterionAssessment, CriterionEvaluationService, abstain,
 )
 from src.core.services.text_evaluation.rubric_service import RubricBinding
 from src.core.services.text_evaluation.scoring_service import (
@@ -116,7 +116,7 @@ class TextEvaluationService:
             rubric_code=rubric.code,
             rubric_version=rubric.version,
             rubric_checksum=rubric.checksum,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=self._criteria.prompt_version,
             model_id=str(provenance["model_id"]),
             model_revision=str(provenance["model_revision"]),
             model_revision_verified=False,

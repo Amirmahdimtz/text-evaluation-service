@@ -39,6 +39,8 @@ from src.infrastructure.models.text_evaluation import (
     CriterionResult, Evaluation, ProtectedText, RubricVersion,
 )
 from src.infrastructure.utils.config_reader import ConfigReader
+from src.infrastructure.providers.llm.structured_response import OFFSET_CONTRACT_V1, QUOTE_CONTRACT_V2
+from src.core.services.text_evaluation.criterion_evaluation_service import PROMPT_VERSION, QUOTE_ONLY_PROMPT_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 RUBRICS = ROOT / "tests/fixtures/stage06_candidate_rubrics.json"
@@ -90,6 +92,11 @@ class _SyntheticInferenceHandler(BaseHTTPRequestHandler):
                     "quote": quote, "start_offset": 0, "end_offset": len(quote),
                 }],
             }
+            schema_name = payload["response_format"]["json_schema"]["name"]
+            if schema_name == "criterion_quote_only_candidate_v2":
+                record["evidence"] = [quote]
+            elif schema_name != "criterion_inference_candidate_v1":
+                raise ValueError
             result = {
                 "model": MODEL_ID, "choices": [{
                     "finish_reason": "stop",
@@ -200,6 +207,9 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
     if os.name != "posix":
         pytest.skip("Linux process integration only")
     profile = os.environ.get("TES_STAGE11_PROCESS_PROFILE", "development")
+    contract = os.environ.get("TES_STAGE11_PROCESS_CONTRACT", OFFSET_CONTRACT_V1)
+    if contract not in (OFFSET_CONTRACT_V1, QUOTE_CONTRACT_V2):
+        pytest.fail("STAGE11_PROCESS_CONTRACT_INVALID")
     if profile not in ("development", "staging"):
         pytest.fail("STAGE11_PROCESS_PROFILE_INVALID")
     if os.environ.get("TES_ENVIRONMENT", "development") != "development":
@@ -250,7 +260,7 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
                 "max_concurrency": 1, "max_attempts": 1,
                 "retry_backoff_seconds": 0.0, "circuit_failures": 1,
                 "circuit_reset_seconds": 10.0, "temperature": 0.0,
-                "thinking_mode": "runtime_default",
+                "thinking_mode": "runtime_default", "contract_version": contract,
             }
             if profile == "staging":
                 base["staging_database_url_ref"] = "env://TES_STAGE11_STAGING_DATABASE_URL"
@@ -342,6 +352,9 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
                     time.sleep(0.15)
                 assert report is not None, "STAGE11_PROCESS_JOB_TIMEOUT"
                 assert report["provisional_score"] == "80"
+                assert report["prompt_version"] == (
+                    QUOTE_ONLY_PROMPT_VERSION if contract == QUOTE_CONTRACT_V2 else PROMPT_VERSION
+                )
                 assert Decimal(str(report["coverage"])) == Decimal(1)
                 assert report["needs_human_review"] is True
                 assert report["publishable_as_official_score"] is False
