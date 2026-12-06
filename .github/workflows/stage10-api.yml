@@ -146,7 +146,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned public-only dependencies
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-dev.txt
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-dev.txt
       - name: Validate fail-closed staging config, DSN, identity and transport
         run: python -m pytest -q -p no:cacheprovider tests/test_stage11_staging_runtime.py tests/test_foundation.py tests/test_stage05_schema.py tests/test_stage07_local_llm.py
       - name: Actual staging migrations and supervised API/Worker/PG process E2E with stub
