@@ -321,17 +321,21 @@ def _create(path: Path):
                      "w", encoding="utf-8")
 
 
+def _sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _receipt(path: Path, content: str) -> None:
     """Persist marker and directory entry before allowing another slot."""
     with _create(path) as stream:
         stream.write(content + "\n")
         stream.flush()
         os.fsync(stream.fileno())
-    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+    _sync_directory(path.parent)
 
 
 def _gpu_snapshot():
@@ -419,6 +423,9 @@ def execute(directory: Path, slot: str) -> dict:
                   "artifact_identity": "OPERATOR_ATTESTED_NOT_INDEPENDENTLY_VERIFIED",
                   "timeout_seconds": data["timeout_seconds"], "max_context_tokens": data["max_context_tokens"],
                   "max_output_tokens": data["max_output_tokens"], "thinking_mode": data["thinking_mode"]})
+            # Persist the new slot directory entry before any model dispatch.
+            # A host crash must leave an interrupted claim, never a free slot.
+            _sync_directory(directory)
             deadline = time.monotonic() + (_utc(data["expires_utc"]) - datetime.now(timezone.utc)).total_seconds()
             gpu_before = _gpu_snapshot()
             try:

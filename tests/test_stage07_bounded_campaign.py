@@ -205,3 +205,17 @@ def test_private_manifest_symlink_refused(campaign_dir):
     path.symlink_to(campaign_dir / "real.json")
     with pytest.raises(OSError):
         runner.execute(campaign_dir, "1-v1")
+
+
+def test_claim_persistence_failure_prevents_dispatch(monkeypatch, campaign_dir):
+    real_sync = runner._sync_directory
+    def sync(path):
+        if (path / "1-v1.jsonl").exists():
+            raise OSError("synthetic filesystem failure")
+        real_sync(path)
+    monkeypatch.setattr(runner, "_sync_directory", sync)
+    monkeypatch.setattr(runner, "_live_slot", lambda *a: pytest.fail("live"))
+    with pytest.raises(OSError):
+        runner.execute(campaign_dir, "1-v1")
+    assert (campaign_dir / "1-v1.jsonl").exists()
+    assert not (campaign_dir / "1-v1.done").exists()
