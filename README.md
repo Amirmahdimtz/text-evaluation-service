@@ -2,7 +2,7 @@
 
 Persian on-premise rubric-based text evaluation for `speech`, `media`, and `research`. The project uses FastAPI, an asynchronous PostgreSQL-backed job/Worker workflow, a configurable **internal** vLLM-compatible inference provider, source-grounded criterion evidence and deterministic Python scoring.
 
-> **Engineering status (2026-12-06): R0-09 offline candidate verification in progress; Stage 11 BLOCKED / Stage 12 NOT_STARTED / server rental NO_GO.** Explicit synthetic staging, two-process API/Worker + PostgreSQL and stub, clean CPU install/restore, and the bounded offline benchmark harness have prior passing CI evidence. Real model, organization-specific acceptance, production deployment and quality remain unverified. See [current recovery tracker](docs/requirements/08_pre_server_recovery_baseline.md).
+> **Engineering status (2026-12-06): R0-09 offline source candidate PASS; Stage 11 BLOCKED / Stage 12 NOT_STARTED / server rental NO_GO.** Explicit synthetic staging, two-process API/Worker + PostgreSQL and stub, clean CPU install/restore, and the bounded offline benchmark harness have passing same-SHA CI evidence (04f050a). Real model, organization-specific acceptance, production deployment and quality remain unverified. See [current recovery tracker](docs/requirements/08_pre_server_recovery_baseline.md).
 
 ## Source layout
 
@@ -41,3 +41,5 @@ See [GPU-free setup and handoff instructions](docs/deployment/11_gpu_free_prepar
 The new [bounded campaign runner](docs/ai/06_r0_07_bounded_campaign_runbook.md) defaults to a no-network dry run: `python -m scripts.benchmark.run_r0_07_feasibility`. Live mode requires independent approval and verified artifacts/resources. No server acquisition or model execution authorized by this source release.
 
 Never commit or paste real customer texts, model IDs, signed tokens, secret values, DB connection strings or internal infrastructure details into this public repository.
+
+[Offline release evidence](docs/verification/22_r0_09_offline_release_evidence.md): all nine CI workflows passed on the pinned source SHA. Full R0 remains NOT PASS; no server or Production authorization.
