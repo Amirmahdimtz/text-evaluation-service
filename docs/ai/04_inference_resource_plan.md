@@ -99,3 +99,10 @@ vllm serve "$MODEL_DIR" --host 127.0.0.1 --port 8000 --max-model-len "$MAX_MODEL
 ## ۶. D-017 — جایگاه Resource Plan در مراحل پروژه
 
 Memory/Weight/KV Cache و Runbook این سند خروجی نظری Stage 03 هستند، نه اندازه‌گیری واقعی. GPU/VRAM/Latency/Throughput/Capacity و اجرای vLLM در Stage 11 و با مجوز سازمانی تست می‌شوند (`DEFERRED_TO_STAGE_11`) و تا آن زمان PASSED نیستند. نبود Inventory سرور مانع Gate آفلاین Stage 03 نیست؛ هیچ تصمیم Procurement/Production بر پایه اعداد نظری قطعی نمی‌شود. [Ledger](03_benchmark_results.md#12-d-017-deferred-on-premise-test-ledger).
+
+
+### 2026-12-06 — R0-04-E verified; R0-05 technical proposal
+
+[CI 47648499924](https://github.com/Amirmahdimtz/text-evaluation-service/actions/runs/47648499924) at `3ea844c85fe046441fec44582efd78cabf75cb50` completed SUCCESS: 66 provider tests, 813 broad non-DB pytest (11 skipped, 1 warning), 54 benchmark unittest (8 new reference-check tests), 12 Stage02 unittest, pip check PASS. R0-04-E PASS (offline public reference and evaluator); R0-04-Q BLOCKED (independent experts and private calibration/holdout unavailable). Full original R0-04 not PASS. D-022 allows independent offline engineering continuation, not a waiver of quality or rental gates.
+
+[R0-05 bounded engineering proposal](05_engineering_benchmark_gates.md) now records explicit small-sample screening rules, 12 + up to 68 request plan for two models/two contracts, proposed 120s/request wall ceiling and maximum 160 minutes aggregate request allocation, with explicit denominator and stop rules. These are engineering proposals, not measured SLOs, approved rental hours or expert thresholds. R0-05 PARTIAL; actual runnable campaign/owner-approved resource cap and expert-quality plan remain OPEN. R0-06 independent offline preparation is next; no server or GPU operation authorized. Stage11 BLOCKED, Stage12 NOT_STARTED, rental NO_GO.
