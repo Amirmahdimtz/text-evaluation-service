@@ -165,3 +165,21 @@ def test_cleanup_failure_is_not_success(monkeypatch, capsys):
     assert runner.main(["--execute-isolated"]) == 2
     result = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert result["failure_phase"] == "compose_stop"
+
+
+def test_staging_restore_refuses_unverified_image(monkeypatch, capsys):
+    from types import SimpleNamespace
+    for key in ("TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
+                "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+                "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
+                "TES_STAGE11_PROCESS_PROFILE", "TES_STAGE11_PROCESS_CONTRACT",
+                "TES_STAGE11_RESTORE_CONTAINER_ID"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("TES_ENVIRONMENT", "development")
+    calls = []
+    monkeypatch.setattr(runner, "_invoke", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(runner.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout='[]'))
+    assert runner.main(["--execute-isolated", "--staging-restore"]) == 2
+    result = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert result["failure_phase"] == "restore_image_digest"
+    assert all("up" not in args for args in calls)

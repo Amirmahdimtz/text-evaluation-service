@@ -21,6 +21,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "compose.stage11-isolated-db.yml"
+RESTORE_POSTGRES_DIGEST = "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
 
 
 class IsolatedRunFailed(RuntimeError):
@@ -85,6 +86,19 @@ def execute_isolated(*, staging_restore: bool = False) -> int:
     try:
         _invoke(["docker", "image", "inspect", "postgres:17"],
                 env=os.environ.copy(), suppress_output=True)
+        if staging_restore:
+            phase = "restore_image_digest"
+            image = subprocess.run(
+                ["docker", "image", "inspect", "postgres:17", "--format", "{{json .RepoDigests}}"],
+                env=os.environ.copy(), check=True, capture_output=True, text=True, timeout=15,
+            )
+            digests = json.loads(image.stdout)
+            if not isinstance(digests, list) or not any(
+                value in ("postgres@" + RESTORE_POSTGRES_DIGEST,
+                          "docker.io/library/postgres@" + RESTORE_POSTGRES_DIGEST)
+                for value in digests
+            ):
+                raise ValueError("STAGE11_RESTORE_IMAGE_UNVERIFIED")
         phase = "compose_check"
         _invoke(["docker", "compose", "version"],
                 env=os.environ.copy(), suppress_output=True)

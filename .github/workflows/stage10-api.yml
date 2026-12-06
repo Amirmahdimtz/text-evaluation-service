@@ -30,6 +30,7 @@ on:
       - "scripts/verification/stage11_isolated_process_runner.py"
       - "scripts/verification/stage11_synthetic_restore.py"
       - "scripts/verification/build_r0_06_wheel_lock.py"
+      - "requirements-stage11-linux-x86_64-py312.lock"
       - "tests/test_stage11_synthetic_restore.py"
       - "tests/test_stage11_wheel_lock.py"
       - "tests/test_stage11_isolated_process_runner.py"
@@ -178,14 +179,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
+          python-version: "3.12.16"
       - name: Acquire public dependency wheels and verify offline installation
         run: |
           set -eu
           umask 077
           mkdir -p "$RUNNER_TEMP/tes-wheelhouse"
-          python -m pip download --only-binary=:all: -r requirements-dev.txt -d "$RUNNER_TEMP/tes-wheelhouse"
+          python -m pip download --only-binary=:all: --require-hashes --no-deps -r requirements-stage11-linux-x86_64-py312.lock -d "$RUNNER_TEMP/tes-wheelhouse"
           python scripts/verification/build_r0_06_wheel_lock.py "$RUNNER_TEMP/tes-wheelhouse" > "$RUNNER_TEMP/tes-wheel-lock.txt"
+          cmp requirements-stage11-linux-x86_64-py312.lock "$RUNNER_TEMP/tes-wheel-lock.txt"
           python -m venv "$RUNNER_TEMP/tes-clean-venv"
           "$RUNNER_TEMP/tes-clean-venv/bin/python" -m pip install --no-index --no-deps --require-hashes --find-links "$RUNNER_TEMP/tes-wheelhouse" -r "$RUNNER_TEMP/tes-wheel-lock.txt"
           "$RUNNER_TEMP/tes-clean-venv/bin/python" -m pip check
@@ -195,7 +197,10 @@ jobs:
         run: |
           "$RUNNER_TEMP/tes-clean-venv/bin/python" -m pytest -q -p no:cacheprovider tests/test_stage11_isolated_process_runner.py tests/test_stage11_synthetic_restore.py tests/test_stage11_wheel_lock.py
       - name: Provision public test image for isolated Compose drill
-        run: docker pull postgres:17
+        run: |
+          docker pull postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          docker tag postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 postgres:17
+          docker image inspect postgres:17 --format '{{.Id}} {{json .RepoDigests}}'
       - name: Execute clean staging migration, real API/Worker/stub and fresh DB restore
         run: |
           "$RUNNER_TEMP/tes-clean-venv/bin/python" scripts/verification/stage11_isolated_process_runner.py --execute-isolated --staging-restore
