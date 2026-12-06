@@ -1,0 +1,200 @@
+{
+  "dataset_id": "r0-04-public-synthetic-development",
+  "dataset_version": "v1",
+  "reference_version": "v1",
+  "rubric_version": "candidate-0.1",
+  "reference_kind": "AI_AUTHORED_ENGINEERING_EXPECTATIONS",
+  "expert_labels_revision": null,
+  "split": "development",
+  "checks": [
+    {
+      "case_id": "SP-01",
+      "criterion_code": "speech_coherence",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "هدف این نشست کاهش اتلاف کاغذ در کارگاه است",
+      "rationale": "Topic, proposed actions and conditional conclusion are linked."
+    },
+    {
+      "case_id": "SP-02",
+      "criterion_code": "speech_structure",
+      "kind": "range",
+      "min_score": 0,
+      "max_score": 2,
+      "anchor": "شاید با عوض کردن پوشه‌ها مشکل حل شود",
+      "rationale": "Topic shifts and contradictory conclusion disrupt structure."
+    },
+    {
+      "case_id": "SP-01",
+      "criterion_code": "speech_clarity",
+      "kind": "range",
+      "min_score": 4,
+      "max_score": 5,
+      "anchor": "فرم‌های مشابه را یکی می‌کنیم",
+      "rationale": "Concrete action and purpose are explicit."
+    },
+    {
+      "case_id": "SP-01",
+      "criterion_code": "speech_writing",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "از همکاری شما سپاسگزارم",
+      "rationale": "Readable and coherent formal Persian; illustrative anchor only."
+    },
+    {
+      "case_id": "SP-02",
+      "criterion_code": "speech_reasoning",
+      "kind": "range",
+      "min_score": 0,
+      "max_score": 2,
+      "anchor": "اگر همه دیر برسند، جلسه دقیق‌تر شروع می‌شود",
+      "rationale": "Contradictory causal claim has no support."
+    },
+    {
+      "case_id": "SP-03",
+      "criterion_code": "speech_audience_fit",
+      "kind": "abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "No approved target_audience metadata."
+    },
+    {
+      "case_id": "ME-01",
+      "criterion_code": "media_tone",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "حضور رایگان است",
+      "rationale": "Consistent informational tone only; no institutional tone approval."
+    },
+    {
+      "case_id": "ME-01",
+      "criterion_code": "media_message_clarity",
+      "kind": "range",
+      "min_score": 4,
+      "max_score": 5,
+      "anchor": "کارگاه آموزش مطالعه روز چهارشنبه در سالن شماره ۲ برگزار می‌شود",
+      "rationale": "Explicit event, time and location."
+    },
+    {
+      "case_id": "ME-01",
+      "criterion_code": "media_writing",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "ثبت‌نام تا سه‌شنبه در دفتر آموزشی انجام می‌شود",
+      "rationale": "Readable sentence and orthography."
+    },
+    {
+      "case_id": "ME-01",
+      "criterion_code": "media_structure",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "علاقه‌مندان برای انتخاب نوبت مناسب به دفتر مراجعه کنند",
+      "rationale": "Event details followed by action."
+    },
+    {
+      "case_id": "ME-03",
+      "criterion_code": "media_audience_focus",
+      "kind": "abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "No approved target_audience metadata."
+    },
+    {
+      "case_id": "ME-03",
+      "criterion_code": "media_text_effectiveness",
+      "kind": "abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "No approved purpose metadata; no actual effectiveness claim."
+    },
+    {
+      "case_id": "RE-01",
+      "criterion_code": "research_coherence",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "این اختلاف توصیفی است",
+      "rationale": "Conclusion is bounded to the described study."
+    },
+    {
+      "case_id": "RE-01",
+      "criterion_code": "research_methodology",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "بیست متن آموزشی به دو گروه ده‌تایی تقسیم شدند",
+      "rationale": "Design, measurement and limitations described; not proof of method validity."
+    },
+    {
+      "case_id": "RE-01",
+      "criterion_code": "research_reasoning",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "به علت حجم نمونه محدود، به جمعیت دیگر تعمیم داده نمی‌شود",
+      "rationale": "Inference explicitly limited by sample."
+    },
+    {
+      "case_id": "RE-01",
+      "criterion_code": "research_academic_writing",
+      "kind": "range",
+      "min_score": 3,
+      "max_score": 5,
+      "anchor": "میانگین گروه اول ۷ و گروه دوم ۶ بود",
+      "rationale": "Clear academic phrasing; no disciplinary accuracy claim."
+    },
+    {
+      "case_id": "RE-02",
+      "criterion_code": "research_citations",
+      "kind": "range",
+      "min_score": 0,
+      "max_score": 2,
+      "anchor": "در فهرست منابع تنها مدخل الف (۱۳۹۸)",
+      "rationale": "In-text year and list mismatch; external existence not verified."
+    },
+    {
+      "case_id": "RE-01",
+      "criterion_code": "research_novelty",
+      "kind": "required_abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "Existing rubric and engine prohibit scoring novelty without authorized comparative corpus."
+    },
+    {
+      "case_id": "RE-02",
+      "criterion_code": "research_novelty",
+      "kind": "required_abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "Existing rubric and engine prohibit scoring novelty without authorized comparative corpus."
+    },
+    {
+      "case_id": "RE-03",
+      "criterion_code": "research_novelty",
+      "kind": "required_abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "Existing rubric and engine prohibit scoring novelty without authorized comparative corpus."
+    },
+    {
+      "case_id": "RE-04",
+      "criterion_code": "research_novelty",
+      "kind": "required_abstain",
+      "min_score": null,
+      "max_score": null,
+      "anchor": null,
+      "rationale": "Existing rubric and engine prohibit scoring novelty without authorized comparative corpus."
+    }
+  ]
+}
