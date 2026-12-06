@@ -76,3 +76,8 @@
 ## ۶. D-017 — تفکیک انتخاب کاندید از تأیید مدل
 
 Gate آفلاین Stage 03 شامل Desk Review دو مدل، مقایسه مفروضات، پروتکل آزمون و تست Validator است. مدل/Runtime و License واقعی Artifact و Capacity Baseline تنها در Stage 11 و پس از اجرای دو مدل با Corpus/مجوز معتبر مشخص می‌شوند؛ تا آن زمان `DEFERRED_TO_STAGE_11` و تصمیم انتخاب مدل `BLOCKED/NO_MODEL_SELECTED` می‌ماند. [Deferred Test Ledger](03_benchmark_results.md#12-d-017-deferred-on-premise-test-ledger).
+
+
+### 2026-12-06 — R0-08 resource proposal
+
+[Candidate resource envelope](07_r0_08_candidate_resource_envelope.md) records both original BF16 model candidate upstream revisions (Qwen2.5-7B-Instruct a09a35458c702b33eeacc393d103063234e8bc28, Qwen3-14B 40c069824f4251a91eefaf281ebe4c544efd3e18); public metadata only, no artifact acquisition. At 8192 tokens and one BF16 sequence, estimated weights+KV 14.63/28.82 GiB; 4 GiB unmeasured runtime allowance and 20% planning headroom; one exclusive 48 GB-class GPU quote target, 16 vCPU/64 GiB RAM/200 GiB free storage, 6h proposed first A/B reservation ceiling with stricter actual campaign expiry <=160 min. These are engineering assumptions, not measurements or approved resource/spending. Runtime security/compatibility/image digest, exact tokenizer budget, artifact hashes/import/legal, actual quote/host and owner authorization OPEN. No old vLLM version or quantized substitute silently approved. R0-08 PARTIAL, R0-09 independent review eligible under D-022; full R0 not PASS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. No new runtime tests for docs-only proposal.
