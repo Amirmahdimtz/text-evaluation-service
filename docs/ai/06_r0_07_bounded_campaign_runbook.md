@@ -1,0 +1,30 @@
+# R0-07 — Bounded feasibility campaign runner
+
+Status: offline candidate, CI pending. No live execution authorized by D-022. Uses production LocalLlmProvider and CriterionEvaluationService, existing V1/V2 validators and independent Stage03 final-record validation; no model download/start, DB or external fallback. Phase A/B only, not a full-corpus run (C/D require separate planning).
+
+Default, from repository root:
+
+```bash
+python -m scripts.benchmark.run_r0_07_feasibility
+```
+
+Reads only public fixture/rubric, prints fixed task plan and hashes. Four slots (1-v1, 1-v2, 2-v1, 2-v2); each A=3 model criteria then B=17 model criteria + deterministic novelty abstention. Maximum 20 generation dispatches per slot, 80 per campaign, one attempt/inflight. Stop slot on first failure, mark remaining criteria NOT_RUN; transport, timeout, model identity, unexpected exception and unsafe final output halt campaign. Schema/incomplete-output failures stop that slot, not a permission to retry; operator may run another already approved slot. Model metadata GET separately from generation dispatch count. Dispatch count is an upper bound on client calls, not proof of received upstream requests. End-to-end criterion wall timeout <=120s including admission and parsing; cancellation does not prove remote GPU stopped. Fixed campaign UTC expiry <=160 min from first eligible execution; no automatic scheduling.
+
+## Future live operation — NOT AUTHORIZED NOW
+
+Only after separately approved bounded feasibility amendment, R0-08/R1 provenance and resource verification: on dedicated Linux host, create an owner-only (0700) absolute directory outside checkout. Place 0600 approval.json there with exactly the following fields (values below are descriptions, NOT approved settings):
+
+- approval_id (safe identifier, actual approval record); expires_utc (UTC YYYY-MM-DDTHH:MM:SSZ; <=9600 seconds away); source_commit (40-char exact clean Git SHA); fixture_sha256 and rubrics_sha256 (from dry run).
+- port (1024–65535 on 127.0.0.1 only); timeout_seconds (1–120); max_context_tokens (2048–32768); max_output_tokens (128–2048, below context); thinking_mode (runtime_default/disabled). Tokenizer budget and runtime compatibility must be verified before authorizing; same settings across both contracts.
+- models (exactly two objects with api_id, revision, artifact_sha256, tokenizer_sha256, runtime_sha256; distinct served IDs and artifact digests). Operator must independently verify these identities, no label implies cryptographic verification.
+- operator_attests_isolation_and_artifacts: true only after documented verification, including model-side credential enforcement, dedicated resources, network isolation and server-side abort monitoring. Manifest is an operator assertion, NOT an authorization system or independently verified signature.
+
+Inject TES_R0_07_MODEL_TOKEN privately; no token in manifest, command args or Git. After explicit approval only, execute one slot with its matching loaded model:
+
+```bash
+python -m scripts.benchmark.run_r0_07_feasibility --execute-approved --campaign-dir "$APPROVED_CAMPAIGN_DIR" --slot 1-v1
+```
+
+Sequentially use the same directory and approved manifest; no changes, no automatic model switches or retries. Directory-level lock plus immutable manifest digest and exclusive slot journal prevent concurrent/repeated slot execution within this directory; interrupted journals block further execution. Do not copy/delete journals or create another directory to evade budget. A new campaign requires new approval. The runner is not a distributed resource quota; operator must enforce same campaign and GPU cancellation, stop on external OOM/security/resource violations. Pre/post nvidia-smi snapshots are aggregate, not peak memory or request attribution; missing snapshots halt campaign. No automated inference after a fatal failure. Server phase timings unavailable unless separately instrumented.
+
+Journal JSONL contains only IDs, criterion status/score/counts, request/schema hashes, approved declared version metadata, safe response metadata, timings and failures; no raw prompt/response, quote, reasons, credentials. Final report includes attempted upper bound, valid/failed/not-run and sample latency distributions. No raw quality claim, gold accuracy, or official grade; no full document report or Phase C output. Private journal retention/operator custody required. Public source remains unchanged. R0-07 offline checks can pass without live model; actual GPU and runtime compatibility PENDING_SERVER.

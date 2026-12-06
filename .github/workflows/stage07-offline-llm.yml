@@ -40,6 +40,10 @@ jobs:
           python scripts/verification/check_stage04_safety.py
       - name: Run all Stage07 local stub and failure-injection tests
         run: python -m pytest -q -p no:cacheprovider tests/test_stage07_local_llm.py
+      - name: Verify bounded campaign dry run and MockTransport
+        run: |
+          python -m scripts.benchmark.run_r0_07_feasibility
+          python -m pytest -q -p no:cacheprovider tests/test_stage07_bounded_campaign.py
       - name: Run complete non-database Python regressions
         run: |
           python -m pytest -q -p no:cacheprovider tests --ignore=tests/test_stage05_postgres.py --ignore=tests/test_stage06_rubric_postgres.py

@@ -47,3 +47,8 @@ For Phase C, the model request denominator differs from final record denominator
 ## 4. Status
 
 R0-05 technical draft prepared under D-022. Numerical engineering caps/targets above are proposals, **not approved spending, benchmark execution, or final acceptance values**. R0-05 remains PARTIAL / OPEN until executable campaign limits (R0-07/08), owner-approved resource envelope and independent quality plan are resolved. R0-06 offline installation/recovery preparation is independent and can proceed conditionally. Full R0 remains not PASS, server rental NO_GO; all original Stage11 tests PENDING_SERVER; Stage12 NOT_STARTED. No new runtime tests for this documentation-only amendment; previous R0-04-E CI evidence is separate.
+
+
+### R0-07 candidate (2026-12-06)
+
+Added a fixed public synthetic A/B feasibility runner and MockTransport tests, reusing actual provider/criterion service and independent final-record validation. Default dry run no network/GPU; live opt-in requires private operator manifest, clean pinned checkout, loopback credential, local GPU snapshots, one slot at a time with exclusive persistent journal, no automatic retries, per-criterion wall deadline, bounded 20 dispatches/slot, 80 across four unique slots within a single campaign directory. Model/runtime hashes are operator-attested, not independently verified. Failures/not-run recorded separately; no raw content or official score. Server-side cancellation, peak VRAM/phase timings, real runtime compatibility and global resource enforcement require actual operator/server evidence. Phase C/D excluded. CI pending, no live request authorized. See docs/ai/06_r0_07_bounded_campaign_runbook.md.
