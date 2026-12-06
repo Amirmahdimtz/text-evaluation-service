@@ -11,6 +11,16 @@ from scripts.verification import stage11_vllm_diagnostics as diag
 from scripts.verification import stage11_real_model_criterion_probe as probe
 
 
+@pytest.fixture(autouse=True)
+def _isolated_mock_probe_environment(monkeypatch):
+    """Mock diagnostics must not inherit CI PostgreSQL/private execution scope."""
+    monkeypatch.setenv("TES_ENVIRONMENT", "development")
+    for key in ("TES_STAGE11_SETTINGS_FILE", "TES_STAGE05_DATABASE_URL",
+                "TES_STAGE11_PROCESS_E2E", "TES_STAGE11_STAGING_SETTINGS_FILE",
+                "TES_STAGE11_STAGING_DATABASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+
+
 def _model_reply(*, finish="stop", content=None, usage=None):
     result = {
         "criterion_code": "media_message_clarity",

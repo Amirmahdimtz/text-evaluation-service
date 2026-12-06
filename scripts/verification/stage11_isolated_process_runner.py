@@ -71,6 +71,7 @@ def execute_isolated() -> int:
     forbidden = (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     )
     if (os.environ.get("TES_ENVIRONMENT", "development") != "development"
             or any(os.environ.get(key) for key in forbidden)):

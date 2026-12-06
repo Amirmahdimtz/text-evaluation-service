@@ -23,11 +23,14 @@ def test_default_is_noop(monkeypatch, capsys):
     "TES_STAGE11_SETTINGS_FILE",
     "TES_STAGE11_DB_PASSWORD",
     "TES_STAGE11_DB_PORT",
+    "TES_STAGE11_STAGING_SETTINGS_FILE",
+    "TES_STAGE11_STAGING_DATABASE_URL",
 ])
 def test_existing_db_or_private_runtime_rejected(monkeypatch, name):
     for key in (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TES_ENVIRONMENT", "development")
@@ -40,6 +43,7 @@ def test_non_dev_runner_rejected_before_docker(monkeypatch):
     for key in (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TES_ENVIRONMENT", "staging")
@@ -53,6 +57,7 @@ def test_image_absent_or_docker_error_fails_closed_without_leak(
     for key in (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TES_ENVIRONMENT", "development")
@@ -75,6 +80,7 @@ def test_failure_phase_redacted_and_unique_container_stop_attempted(
     for key in (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TES_ENVIRONMENT", "development")
@@ -107,6 +113,7 @@ def test_runner_succeeds_with_mocked_isolated_operations(monkeypatch, capsys):
     for key in (
         "TES_STAGE05_DATABASE_URL", "TES_STAGE11_SETTINGS_FILE",
         "TES_STAGE11_DB_PASSWORD", "TES_STAGE11_DB_PORT",
+        "TES_STAGE11_STAGING_SETTINGS_FILE", "TES_STAGE11_STAGING_DATABASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("TES_ENVIRONMENT", "development")

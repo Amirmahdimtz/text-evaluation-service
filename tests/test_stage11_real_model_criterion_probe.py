@@ -21,6 +21,16 @@ from src.infrastructure.utils.config_reader import ConfigReader
 from scripts.verification import stage11_real_model_criterion_probe as probe
 
 
+@pytest.fixture(autouse=True)
+def _isolated_mock_probe_environment(monkeypatch):
+    """Mock diagnostics must not inherit CI PostgreSQL/private execution scope."""
+    monkeypatch.setenv("TES_ENVIRONMENT", "development")
+    for key in ("TES_STAGE11_SETTINGS_FILE", "TES_STAGE05_DATABASE_URL",
+                "TES_STAGE11_PROCESS_E2E", "TES_STAGE11_STAGING_SETTINGS_FILE",
+                "TES_STAGE11_STAGING_DATABASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+
+
 def test_default_dry_run_never_infers(monkeypatch, capsys):
     async def forbidden():
         pytest.fail("dry run must not invoke real vLLM")
@@ -51,6 +61,8 @@ def test_synthetic_cases_bind_to_actual_candidate_rubric():
     ("TES_STAGE11_SETTINGS_FILE", "/tmp/occupied-private.yaml"),
     ("TES_STAGE05_DATABASE_URL", "postgresql+asyncpg://fake"),
     ("TES_STAGE11_PROCESS_E2E", "1"),
+    ("TES_STAGE11_STAGING_SETTINGS_FILE", "/tmp/occupied-staging.yaml"),
+    ("TES_STAGE11_STAGING_DATABASE_URL", "postgresql+asyncpg://fake"),
 ])
 def test_real_probing_refuses_private_runtime_and_other_environments(
     monkeypatch, key, value,

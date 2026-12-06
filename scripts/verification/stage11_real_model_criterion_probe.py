@@ -99,6 +99,8 @@ def _require_safe_environment() -> None:
                 "TES_STAGE11_SETTINGS_FILE",
                 "TES_STAGE05_DATABASE_URL",
                 "TES_STAGE11_PROCESS_E2E",
+                "TES_STAGE11_STAGING_SETTINGS_FILE",
+                "TES_STAGE11_STAGING_DATABASE_URL",
             ))):
         raise ValueError("STAGE11_PROBE_ENVIRONMENT_REFUSED")
 
