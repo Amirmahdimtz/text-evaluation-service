@@ -118,7 +118,10 @@ class ProtectedEvaluationExecutor:
                     or (item.status == "assessed" and (
                         type(item.score) is not int or not 0 <= item.score <= 5
                         or not item.evidence))
-                    or (item.status == "not_assessed" and item.score is not None)):
+                    or (item.status == "not_assessed" and (
+                        item.score is not None or item.evidence))
+                    or (item.criterion_code == "research_novelty"
+                        and item.status != "not_assessed")):
                 raise WorkerTerminalError("WORKER_CRITERION_INVALID")
             evidence = []
             for quote, start, end in item.evidence:

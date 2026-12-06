@@ -5,6 +5,7 @@ import asyncio
 import base64
 import json
 import os
+from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
@@ -75,15 +76,15 @@ class FakeEngine:
         )
 
 
-def _fixture(monkeypatch):
+def _fixture(monkeypatch, *, domain="speech"):
     from pathlib import Path
 
     raw = json.loads((Path(__file__).parent /
-        "fixtures/stage06_candidate_rubrics.json").read_text(encoding="utf-8"))["speech"]
+        "fixtures/stage06_candidate_rubrics.json").read_text(encoding="utf-8"))[domain]
     snapshot = RubricSnapshot.model_validate(raw)
     ctx = WorkerEvaluationContext(
         evaluation_id=uuid4(), job_id=uuid4(), organization_id="synthetic-org",
-        owner_id="synthetic-owner", evaluation_type="speech",
+        owner_id="synthetic-owner", evaluation_type=domain,
         rubric_version_id=uuid4(), protected_text_ref=uuid4(),
     )
     http = SimpleNamespace(
@@ -240,3 +241,30 @@ def test_executor_closes_same_engine_inference_client(monkeypatch):
     asyncio.run(executor.aclose())
     assert engine.closed is True
     assert engine.calls == 0 and repo.lookups == 0
+
+
+@pytest.mark.parametrize("domain,violation", [("speech", "abstention_evidence"),
+                                             ("research", "novelty_score")])
+def test_worker_rejects_contradictory_engine_result(monkeypatch, domain, violation):
+    ctx, _, repo, engine, _, executor = _fixture(monkeypatch, domain=domain)
+    original_evaluate = engine.evaluate_async
+
+    async def invalid_report(**kwargs):
+        report = await original_evaluate(**kwargs)
+        items = list(report.criteria)
+        if violation == "abstention_evidence":
+            index = next(i for i, item in enumerate(items) if item.status == "not_assessed")
+            items[index] = replace(items[index], evidence=((_SOURCE, 0, len(_SOURCE)),))
+        else:
+            index = next(i for i, item in enumerate(items) if item.criterion_code == "research_novelty")
+            items[index] = replace(items[index], status="assessed", score=3,
+                                   reason_code=None, evidence=((_SOURCE, 0, len(_SOURCE)),))
+        report.criteria = tuple(items)
+        report.coverage_fraction = Decimal(sum(c.weight for c in kwargs["rubric"].snapshot.criteria
+            if c.criterion_code in {item.criterion_code for item in items if item.status == "assessed"})) / 100
+        return report
+
+    monkeypatch.setattr(engine, "evaluate_async", invalid_report)
+    with pytest.raises(WorkerTerminalError, match="^WORKER_CRITERION_INVALID$"):
+        asyncio.run(executor(ctx))
+    assert engine.calls == 1 and repo.lookups == 1

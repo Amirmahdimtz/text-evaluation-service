@@ -30,7 +30,7 @@ AI wire contract: proposed quote-only exact unique source matching and determini
 | R0-06 | Reproducible installation from clean CPU-only environment: pinned artifacts/dependencies, DB migration, auth, key references, health, backup/restore, Stub E2E | PASS (pinned clean CPU install + real synthetic restore CI 47650322304) |
 | R0-07 | Bounded reproducible runner, dry run without network/GPU, run manifest and safe per-request phase/failure evidence, stop on budget/failure, no auto retry | PASS (offline runner/dry-run/MockTransport CI 47651135501) |
 | R0-08 | Two candidate artifact/runtime plans; GPU VRAM incl. weight/KV/overhead, CPU/RAM/storage, isolation, allowed artifact import, authorized hours and cost ceiling | PARTIAL (public source pins + resource/quote proposal; approved runtime/artifacts/host/budget OPEN) |
-| R0-09 | Pinned release candidate, real eligible CI suite and isolated DB/migrations, reviewed diff, secret/data leak review, no skipped mandatory offline check | NOT_RUN |
+| R0-09 | Pinned release candidate, real eligible CI suite and isolated DB/migrations, reviewed diff, secret/data leak review, no skipped mandatory offline check | IN_PROGRESS (single-commit CI and source review pending) |
 
 R0 PASS requires all nine items evidenced. It is not GPU/AI quality acceptance. No server acquisition before R0 PASS. Prior offline CI and synthetic results are historical and do not close these new gates. Work in order R0-01 → R0-02 → R0-03 → R0-04/05 → R0-06/07/08 → R0-09; obtain explicit decisions where ownership, quality or spending is required. No runtime code modification in this documentation commit.
 
@@ -161,3 +161,8 @@ Final verified commit `7e4f1530fd5b4eeba13f67046a2e23de8df99cdf`, [CI 4765113550
 ### 2026-12-06 — R0-08 resource proposal
 
 [Candidate resource envelope](../ai/07_r0_08_candidate_resource_envelope.md) records both original BF16 model candidate upstream revisions (Qwen2.5-7B-Instruct a09a35458c702b33eeacc393d103063234e8bc28, Qwen3-14B 40c069824f4251a91eefaf281ebe4c544efd3e18); public metadata only, no artifact acquisition. At 8192 tokens and one BF16 sequence, estimated weights+KV 14.63/28.82 GiB; 4 GiB unmeasured runtime allowance and 20% planning headroom; one exclusive 48 GB-class GPU quote target, 16 vCPU/64 GiB RAM/200 GiB free storage, 6h proposed first A/B reservation ceiling with stricter actual campaign expiry <=160 min. These are engineering assumptions, not measurements or approved resource/spending. Runtime security/compatibility/image digest, exact tokenizer budget, artifact hashes/import/legal, actual quote/host and owner authorization OPEN. No old vLLM version or quantized substitute silently approved. R0-08 PARTIAL, R0-09 independent review eligible under D-022; full R0 not PASS, rental NO_GO, Stage11 BLOCKED, Stage12 NOT_STARTED. No new runtime tests for docs-only proposal.
+
+
+### R0-09 candidate review (2026-12-06)
+
+[Release candidate verification](../verification/21_r0_09_release_candidate.md) triggers all nine workflows on one commit, adds bounded Git-object hygiene/traceability check and corrects protected Worker defense-in-depth for contradictory abstention/novelty, with focused tests. README reconciled to actual synthetic staging and CPU restore. CI pending. No new server or production authorization; R0-04-Q BLOCKED, R0-05/08 PARTIAL, rental NO_GO.
