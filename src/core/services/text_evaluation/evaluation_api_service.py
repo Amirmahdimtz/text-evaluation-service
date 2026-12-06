@@ -10,7 +10,7 @@ from src.infrastructure.di.inject import inject
 from src.infrastructure.models.text_evaluation import Evaluation, EvaluationJob
 from src.infrastructure.security.policy import Identity, ResourceScope, is_allowed
 from src.infrastructure.security.encrypted_content import EncryptedContentService
-from src.infrastructure.utils.config_reader import ConfigReader
+from src.infrastructure.utils.config_reader import ConfigReader, runtime_environment_allowed
 from src.infrastructure.repositories.text_evaluation.evaluation_repository import EvaluationRepository
 from src.infrastructure.repositories.text_evaluation.evaluation_feedback_repository import EvaluationFeedbackRepository
 from src.infrastructure.repositories.text_evaluation.rubric_version_repository import RubricVersionRepository
@@ -69,7 +69,7 @@ class EvaluationApiService:
 
     def _settings(self):
         settings = self._config.settings.http_security
-        if (not settings.enabled or self._config.environment != "development"
+        if (not settings.enabled or not runtime_environment_allowed(self._config)
                 or not settings.max_request_bytes or not settings.max_text_characters
                 or not settings.max_active_jobs or not settings.max_requests_per_minute
                 or not settings.key_id or not settings.encryption_key_ref):
@@ -100,6 +100,9 @@ class EvaluationApiService:
         if not is_allowed(identity, "evaluation:submit"):
             raise AccessDenied("API_OPERATION_DENIED")
         settings = self._settings()
+        if (self._config.environment == "staging"
+                and identity.organization_id != self._config.settings.worker.organization_id):
+            raise AccessDenied("API_OPERATION_DENIED")
         if (not isinstance(text, str) or not text.strip()
                 or len(text) > settings.max_text_characters
                 or not isinstance(correlation_id, UUID)):

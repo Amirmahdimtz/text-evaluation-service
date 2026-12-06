@@ -1,11 +1,16 @@
 """Stage 04 API composition root; no product endpoints are exposed."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from src.host.staging_runtime import validate_staging_runtime
+from src.infrastructure.context.sql_db.psql_dbcontext import PsqlDbContext
 
 from src.application.web import WebService
 from src.host.request_body_guard import RequestBodyGuard
@@ -19,15 +24,33 @@ def create_app() -> FastAPI:
     bootstrap_di()
     config = resolve(ConfigReader)
     logger = configure_logging()
+    staging_db = None
+    if config.staging_enabled:
+        validate_staging_runtime(config)
+        staging_db = resolve(PsqlDbContext)
+
+    async def verify_database() -> bool:
+        if staging_db is None:
+            return True
+        try:
+            async with asyncio.timeout(2.0), staging_db.session() as session:
+                await session.execute(text("SELECT 1"))
+            return True
+        except Exception:
+            return False
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        application.state.ready = True
-        log_event(logger, "APP_START")
         try:
+            if not await verify_database():
+                raise RuntimeError("STAGING_DATABASE_NOT_READY")
+            application.state.ready = True
+            log_event(logger, "APP_START")
             yield
         finally:
             application.state.ready = False
+            if staging_db is not None:
+                await staging_db.close()
             log_event(logger, "APP_STOP")
 
     app = FastAPI(
@@ -74,7 +97,7 @@ def create_app() -> FastAPI:
 
     @app.get("/health/ready", include_in_schema=False)
     async def ready():
-        if not app.state.ready:
+        if not app.state.ready or not await verify_database():
             raise HTTPException(status_code=503)
         return {"status": "ready"}
 

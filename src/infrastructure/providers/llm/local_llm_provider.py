@@ -46,6 +46,9 @@ class LocalLlmProvider:
     ) -> None:
         self._config = config_reader.settings.llm
         self._environment = config_reader.environment
+        self._staging_loopback = (
+            self._environment == "staging" and getattr(config_reader, "staging_enabled", False) is True
+        )
         self._secrets = secret_resolver
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -79,8 +82,13 @@ class LocalLlmProvider:
                 or settings.contract_version != "openai-chat-json-schema-v1"):
             raise LlmProviderError("LLM_CONFIG_INVALID")
         try:
-            endpoint = validate_internal_endpoint(settings.endpoint, environment=self._environment)
+            endpoint = validate_internal_endpoint(
+                settings.endpoint, environment=self._environment,
+                allow_staging_loopback=self._staging_loopback,
+            )
             parts = urlsplit(endpoint)
+            if self._staging_loopback and (parts.hostname != "127.0.0.1" or parts.scheme != "http"):
+                raise ValueError
             if parts.path not in ("", "/", "/v1", "/v1/"):
                 raise ValueError
             if self._environment != "development" and not settings.credential_ref:

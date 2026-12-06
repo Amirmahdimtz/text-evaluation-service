@@ -7,7 +7,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 
-from src.infrastructure.context.sql_db.psql_dbcontext import get_test_database_url
+from src.infrastructure.context.sql_db.psql_dbcontext import get_test_database_url, get_staging_database_url
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,10 +15,15 @@ ROOT = Path(__file__).resolve().parents[2]
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("current", "upgrade", "check"))
+    parser.add_argument("--staging", action="store_true", help="Explicit isolated synthetic staging only")
     args = parser.parse_args()
     # Fail before running Alembic, even when action=current.
-    get_test_database_url()
+    if args.staging:
+        get_staging_database_url()
+    else:
+        get_test_database_url()
     config = Config()
+    config.attributes["tes_staging"] = args.staging
     config.set_main_option("script_location", str(ROOT / "src/infrastructure/alembic"))
     if args.action == "current":
         command.current(config, verbose=True)

@@ -23,7 +23,7 @@ from src.infrastructure.repositories.text_evaluation.evaluation_repository impor
     EvaluationRepository, WorkerEvaluationContext,
 )
 from src.infrastructure.security.encrypted_content import EncryptedContentService
-from src.infrastructure.utils.config_reader import ConfigReader
+from src.infrastructure.utils.config_reader import ConfigReader, runtime_environment_allowed
 
 
 @inject
@@ -45,7 +45,7 @@ class ProtectedEvaluationExecutor:
     async def __call__(self, context: WorkerEvaluationContext) -> WorkerResult:
         settings = self._config.settings
         if (not isinstance(context, WorkerEvaluationContext)
-                or self._config.environment != "development"
+                or not runtime_environment_allowed(self._config)
                 or not settings.security.deny_external_egress
                 or not settings.worker.enabled
                 or not settings.llm.enabled

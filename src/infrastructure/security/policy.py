@@ -46,7 +46,9 @@ def is_allowed(identity: Identity | None, operation: str, resource: ResourceScop
     return resource is None or resource.organization_id == identity.organization_id
 
 
-def validate_internal_endpoint(url: str, *, environment: str) -> str:
+def validate_internal_endpoint(
+    url: str, *, environment: str, allow_staging_loopback: bool = False,
+) -> str:
     """Validate a future service endpoint without DNS resolution or external calls."""
     if not isinstance(url, str) or any(ord(c) <= 32 or ord(c) == 127 or c == "\\" for c in url):
         raise ValueError("ENDPOINT_NOT_ALLOWED")
@@ -55,9 +57,13 @@ def validate_internal_endpoint(url: str, *, environment: str) -> str:
         host = parts.hostname
         address = ip_address(host or "")
         secure = parts.scheme == "https"
-        local_dev = environment == "development" and parts.scheme == "http" and address.is_loopback
+        local_scope = environment == "development" or (
+            environment == "staging" and allow_staging_loopback is True
+            and host == "127.0.0.1"
+        )
+        local_dev = local_scope and parts.scheme == "http" and address.is_loopback
         allowed = (address.version == 4 and any(address in n for n in _ALLOWED_V4)) or (address.version == 6 and address in _ALLOWED_V6)
-        if (not secure and not local_dev) or (not allowed and not (environment == "development" and address.is_loopback)):
+        if (not secure and not local_dev) or (not allowed and not (local_scope and address.is_loopback)):
             raise ValueError
         if parts.username or parts.password or parts.fragment or parts.query or not parts.port:
             raise ValueError

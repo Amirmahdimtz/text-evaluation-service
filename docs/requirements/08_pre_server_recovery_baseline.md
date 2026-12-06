@@ -22,8 +22,8 @@ AI wire contract: proposed quote-only exact unique source matching and determini
 
 | ID | Deliverable and exit evidence | State |
 |---|---|---|
-| R0-01 | Approved scope, decision references, blocker/owner classification and complete 56-ID mapping; reconcile source plan and repo records | IN_PROGRESS (documentation changes prepared; verify commit and source plan synchronization) |
-| R0-02 | Explicit safe staging DB, migration, worker and service composition; configuration/secret validation, negative tests and real isolated PostgreSQL + Stub E2E | NOT_RUN |
+| R0-01 | Approved scope, decision references, blocker/owner classification and complete 56-ID mapping; reconcile source plan and repo records | PASS (repository reconciliation verified at 47f727f; v1.2.0 source amendment reviewed in active conversation; user authorized sequential gate closure; manual Project Sources replacement remains unverified) |
+| R0-02 | Explicit safe staging DB, migration, worker and service composition; configuration/secret validation, negative tests and real isolated PostgreSQL + Stub E2E | IN_PROGRESS (implementation candidate, CI pending) |
 | R0-03 | Versioned AI wire candidates, parser/strict schema/quote/abstention, long text and regression fixtures across 18 criteria; no weakening of report | NOT_RUN |
 | R0-04 | Versioned permissible Persian development/calibration/holdout corpus, 18-criterion coverage, edge cases, group-disjoint splits, expert labels separate from fixtures | OPEN |
 | R0-05 | Freeze technical trial acceptance thresholds with owner (valid raw output, quality/MAE, evidence relevance, unsupported claims, abstention, job p95, failure rate, throughput, VRAM, repeatability, budget) before holdout | OPEN |
@@ -70,3 +70,9 @@ All ten blockers remain open until the relevant evidence is obtained. Full produ
 ## 7. Progress
 
 Documentation reconciliation only; no code, GPU, DB migration, production operations, secret changes, rental or new runtime tests performed. R0-01 closure evidence requires verified Git diff, matrix integrity and synchronization of the user-held source plan; other eight R0 items are open or not run. Next task after R0-01 is R0-02 targeted staging deployability review and implementation, not GPU operation.
+
+## 2026-12-06 — R0-01 closure / R0-02 candidate
+
+User confirmed sequential offline gate progression and reported successful fast-forward to 47f727f on main. The active v1.2.0 amendment was reviewed and agrees with D-021, the 56-ID matrix and unchanged architecture. Manual replacement of the older Project Sources attachment has not been independently observed; use v1.2.0 as the effective plan. R0-01 document reconciliation PASS, no server or product acceptance implied.
+
+R0-02 adds an explicitly isolated synthetic Linux staging profile using owner-only private settings, a distinct loopback PostgreSQL URL secret, explicit staging migration switch, signed identity and AES-GCM, single inference/worker in flight and one attempt, same-host authenticated loopback inference, no production activation. A separate CI PostgreSQL job tests the staging composition with an HTTP stub only. No raw confidential data is permitted in this profile. CI and all real acceptance evidence remain pending until observed; no R0-03 entry until R0-02 gate passes. Actual deployment, network enforcement, artifact hashes and model quality remain PENDING_SERVER.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
@@ -12,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import DeclarativeBase
 
 from src.infrastructure.di.inject import inject
+from src.infrastructure.security.secrets import SecretResolver
+from src.infrastructure.utils.config_reader import ConfigReader
 
 
 class Base(DeclarativeBase):
@@ -35,6 +38,33 @@ def get_test_database_url() -> str:
     return raw
 
 
+def get_staging_database_url(config: ConfigReader | None = None) -> str:
+    """Only explicit synthetic staging, a separate local DB and runtime secret."""
+    if os.environ.get("TES_ENVIRONMENT") != "staging":
+        raise ValueError("STAGE11_STAGING_DATABASE_DENIED")
+    config = config if config is not None else ConfigReader()
+    if not config.staging_enabled:
+        raise ValueError("STAGE11_STAGING_DATABASE_DENIED")
+    try:
+        raw = SecretResolver().resolve_reference(config.settings.staging_database_url_ref)
+        url = make_url(raw)
+        if (url.drivername != "postgresql+asyncpg"
+                or url.host != "127.0.0.1" or not url.port
+                or not url.database or not re.fullmatch(r"tes_stage11_[a-z0-9_]{1,48}", url.database)
+                or not url.username or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", url.username)
+                or not url.password or url.query):
+            raise ValueError
+        return raw
+    except (ValueError, AttributeError, ArgumentError, TypeError):
+        raise ValueError("STAGE11_STAGING_DATABASE_URL_REQUIRED") from None
+
+
+def get_runtime_database_url() -> str:
+    if os.environ.get("TES_ENVIRONMENT", "development") == "staging":
+        return get_staging_database_url()
+    return get_test_database_url()
+
+
 @inject
 class PsqlDbContext:
     """Singleton engine and factory, one async session per repository operation."""
@@ -47,8 +77,8 @@ class PsqlDbContext:
 
     def _ensure_factory(self) -> async_sessionmaker[AsyncSession]:
         if self._factory is None:
-            url = get_test_database_url()
-            self._engine = create_async_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=0)
+            url = get_runtime_database_url()
+            self._engine = create_async_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=0, hide_parameters=True)
             self._factory = async_sessionmaker(self._engine, expire_on_commit=False, autoflush=False)
         return self._factory
 

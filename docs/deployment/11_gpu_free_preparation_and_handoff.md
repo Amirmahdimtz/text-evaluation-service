@@ -2,6 +2,8 @@
 
 **Status:** `PREPARED_NOT_DEPLOYED`, 2026-11-02. This is a Stage 11 pre-execution document, **not** Stage 12 deployment or a claim of operational readiness. Source review baseline: source reviewed through the Stage11 GPU-free 2026-11-02 changes. The shared Simorgh vLLM was stopped by the operator to reserve GPU VRAM for another project.
 
+> **2026-12-06 R0-02 candidate:** the table below is historical. New synthetic staging requires TES_ENVIRONMENT=staging, an owner-only absolute external YAML via TES_STAGE11_STAGING_SETTINGS_FILE, staging_database_url_ref: env://TES_STAGE11_STAGING_DATABASE_URL, a dedicated 127.0.0.1 PostgreSQL database named tes_stage11_<suffix> (explicit port/role/password), all three services configured, synthetic organization, RS256 public key/AES-256 key and inference credential references, one attempt/in-flight. Model stub or authorized internal model must bind to loopback with credential enforcement; no confidential text in this profile, no Production support. Use `python -m scripts.verification.run_stage05_migrations upgrade --staging` and `check --staging` only with a newly provisioned authorized isolated test database. Startup validates config/secrets without inference; API readiness checks DB connectivity, not model quality. Separate CI real PostgreSQL + stub E2E pending. Existing development-only commands remain unchanged. R0-06 will complete installation/recovery instructions.
+
 ## 1. Confirmed implementation boundary
 
 | Component | Verified location | Current behavior / constraint |

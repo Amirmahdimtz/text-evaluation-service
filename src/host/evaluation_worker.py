@@ -16,8 +16,9 @@ from src.core.services.text_evaluation.evaluation_worker_service import (
 from src.core.services.text_evaluation.protected_evaluation_executor import ProtectedEvaluationExecutor
 from src.infrastructure.di.bootstrap import bootstrap_di
 from src.infrastructure.di.inject import resolve
-from src.infrastructure.utils.config_reader import ConfigReader
+from src.infrastructure.utils.config_reader import ConfigReader, runtime_environment_allowed
 from src.infrastructure.context.sql_db.psql_dbcontext import PsqlDbContext
+from src.host.staging_runtime import validate_staging_runtime
 
 
 def _load_worker_policy(config: ConfigReader) -> tuple[str, WorkerPolicy]:
@@ -25,7 +26,7 @@ def _load_worker_policy(config: ConfigReader) -> tuple[str, WorkerPolicy]:
     setting = config.settings.worker
     if not setting.enabled:
         raise ValueError("WORKER_DISABLED")
-    if config.environment != "development":
+    if not runtime_environment_allowed(config):
         raise ValueError("WORKER_APPROVAL_REQUIRED")
     fields = (
         "lease_seconds", "heartbeat_seconds", "execution_timeout_seconds",
@@ -48,6 +49,8 @@ async def run_with_approved_executor(executor: JobExecutor) -> None:
     bootstrap_di()
     config = resolve(ConfigReader)
     organization_id, policy = _load_worker_policy(config)
+    if config.staging_enabled:
+        validate_staging_runtime(config)
     db = resolve(PsqlDbContext)
     stop = asyncio.Event()
     running_loop = asyncio.get_running_loop()
@@ -76,9 +79,8 @@ def main() -> None:
     config = resolve(ConfigReader)
     if not config.settings.worker.enabled:
         raise SystemExit("WORKER_DISABLED")
-    # Only the isolated development database and explicitly enabled internal
-    # services may execute. This is not a production deployment entrypoint.
-    if (config.environment != "development"
+    # Production remains disabled. Staging requires explicit private settings.
+    if (not runtime_environment_allowed(config)
             or not config.settings.http_security.enabled
             or not config.settings.llm.enabled):
         raise SystemExit("WORKER_SECURE_EXECUTOR_NOT_CONFIGURED")

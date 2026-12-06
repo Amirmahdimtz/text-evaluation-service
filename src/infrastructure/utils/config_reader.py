@@ -13,6 +13,7 @@ from src.infrastructure.di.inject import inject
 
 _CONFIG_DIR = Path(__file__).resolve().parents[2] / "host" / "res"
 _PRIVATE_SETTINGS_ENV = "TES_STAGE11_SETTINGS_FILE"
+_STAGING_SETTINGS_ENV = "TES_STAGE11_STAGING_SETTINGS_FILE"
 _PRIVATE_SETTINGS_MAX_BYTES = 65536
 
 
@@ -25,6 +26,9 @@ def _read_private_stage11_settings(path: str) -> str:
         raise ValueError("CONFIG_INVALID")
     descriptor = None
     try:
+        # Reject symlinked parent paths and repository-local aliases as well.
+        if candidate.resolve(strict=True) != candidate:
+            raise ValueError("CONFIG_INVALID")
         descriptor = os.open(
             candidate,
             os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -159,6 +163,7 @@ class Settings(_StrictSettings):
     llm: _Llm = Field(default_factory=_Llm)
     worker: _Worker = Field(default_factory=_Worker)
     http_security: _HttpSecurity = Field(default_factory=_HttpSecurity)
+    staging_database_url_ref: str | None = None
 
 
 @inject
@@ -174,16 +179,49 @@ class ConfigReader:
         private_file = os.environ.get(_PRIVATE_SETTINGS_ENV)
         if _PRIVATE_SETTINGS_ENV in os.environ and env != "development":
             raise ValueError("CONFIG_STAGE11_DEV_ONLY")
+        staging_file = os.environ.get(_STAGING_SETTINGS_ENV)
+        if staging_file is not None and (env != "staging" or private_file is not None):
+            raise ValueError("CONFIG_STAGING_SCOPE_INVALID")
+        self._staging_enabled = staging_file is not None
         try:
+            selected_file = staging_file if self._staging_enabled else private_file
             source = (
-                _read_private_stage11_settings(private_file)
-                if private_file is not None
+                _read_private_stage11_settings(selected_file)
+                if selected_file is not None
                 else (_CONFIG_DIR / filename).read_text(encoding="utf-8")
             )
             data = yaml.safe_load(source)
             self.settings = Settings.model_validate(data)
+            if self._staging_enabled:
+                self._validate_staging_settings()
+            elif self.settings.staging_database_url_ref is not None:
+                raise ValueError("CONFIG_STAGING_SCOPE_INVALID")
         except (OSError, UnicodeError, yaml.YAMLError, ValidationError, TypeError):
             raise ValueError("CONFIG_INVALID") from None
+
+    @property
+    def staging_enabled(self) -> bool:
+        return self.environment == "staging" and self._staging_enabled
+
+    def _validate_staging_settings(self) -> None:
+        """Explicit isolated synthetic staging; no implicit production activation."""
+        s = self.settings
+        auth, worker, llm = s.http_security, s.worker, s.llm
+        if (
+            s.staging_database_url_ref != "env://TES_STAGE11_STAGING_DATABASE_URL"
+            or not (auth.enabled and worker.enabled and llm.enabled)
+            or not worker.organization_id or not worker.organization_id.startswith("synthetic-")
+            or worker.max_inflight != 1 or worker.max_attempts != 1
+            or llm.max_concurrency != 1 or llm.max_attempts != 1
+            or not all((auth.issuer, auth.audience, auth.public_key_ref,
+                        auth.encryption_key_ref, auth.key_id, auth.max_request_bytes,
+                        auth.max_text_characters, auth.max_active_jobs,
+                        auth.max_requests_per_minute, llm.credential_ref))
+            or llm.max_input_characters is None
+            or not 32 <= llm.max_input_characters <= 100_000
+            or auth.max_text_characters > llm.max_input_characters
+        ):
+            raise ValueError("CONFIG_STAGING_INCOMPLETE")
 
     def get(self, path: str) -> object:
         current: object = self.settings.model_dump()
@@ -195,3 +233,10 @@ class ConfigReader:
 
     def get_api_prefix(self) -> str:
         return self.settings.api.prefix
+
+
+def runtime_environment_allowed(config: ConfigReader) -> bool:
+    """Preserve legacy development; staging requires an explicit validated file."""
+    return config.environment == "development" or (
+        config.environment == "staging" and getattr(config, "staging_enabled", False) is True
+    )

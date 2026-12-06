@@ -33,7 +33,7 @@ from sqlalchemy import select
 
 from src.core.services.text_evaluation.rubric_schema import RubricSnapshot
 from src.infrastructure.context.sql_db.psql_dbcontext import (
-    PsqlDbContext, get_test_database_url,
+    PsqlDbContext, get_test_database_url, get_staging_database_url,
 )
 from src.infrastructure.models.text_evaluation import (
     CriterionResult, Evaluation, ProtectedText, RubricVersion,
@@ -65,6 +65,9 @@ class _SyntheticInferenceHandler(BaseHTTPRequestHandler):
                 raise ValueError
             payload = json.loads(self.rfile.read(length))
             if payload["model"] != MODEL_ID or payload["stream"] is not False:
+                raise ValueError
+            required_token = getattr(self.server, "required_token", None)
+            if required_token and self.headers.get("Authorization") != "Bearer " + required_token:
                 raise ValueError
             prompt = payload["messages"][1]["content"]
             criterion = re.search(r"\nCriterion: ([a-z][a-z0-9_]*)\n", prompt)
@@ -196,7 +199,15 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
     """Real child processes + real DB + loopback stub, never live inference."""
     if os.name != "posix":
         pytest.skip("Linux process integration only")
-    get_test_database_url()  # Must reject non-development, shared, or remote DSNs.
+    profile = os.environ.get("TES_STAGE11_PROCESS_PROFILE", "development")
+    if profile not in ("development", "staging"):
+        pytest.fail("STAGE11_PROCESS_PROFILE_INVALID")
+    if os.environ.get("TES_ENVIRONMENT", "development") != "development":
+        pytest.fail("STAGE11_PROCESS_PARENT_SCOPE_INVALID")
+    if profile == "development":
+        get_test_database_url()  # Never use a shared or remote DSN.
+    elif not os.environ.get("TES_STAGE11_STAGING_DATABASE_URL"):
+        pytest.fail("STAGE11_STAGING_TEST_DATABASE_REQUIRED")
     monkeypatch.setenv("TES_ENVIRONMENT", "development")
     org = "synthetic-realprocess-" + uuid4().hex
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -241,12 +252,20 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
                 "circuit_reset_seconds": 10.0, "temperature": 0.0,
                 "thinking_mode": "runtime_default",
             }
-            private_file = Path(folder) / "stage11-dev-only.yaml"
+            if profile == "staging":
+                base["staging_database_url_ref"] = "env://TES_STAGE11_STAGING_DATABASE_URL"
+                base["llm"]["credential_ref"] = "env://TES_STAGE11_PROCESS_MODEL_TOKEN"
+            private_file = Path(folder) / "stage11-private.yaml"
             private_file.write_text(yaml.safe_dump(base), encoding="utf-8")
             private_file.chmod(0o600)
             env = os.environ.copy()
-            env["TES_ENVIRONMENT"] = "development"
-            env["TES_STAGE11_SETTINGS_FILE"] = str(private_file)
+            env["TES_ENVIRONMENT"] = profile
+            config_env = ("TES_STAGE11_STAGING_SETTINGS_FILE" if profile == "staging"
+                          else "TES_STAGE11_SETTINGS_FILE")
+            env[config_env] = str(private_file)
+            if profile == "staging":
+                env["TES_STAGE11_PROCESS_MODEL_TOKEN"] = "synthetic-process-stub-only"
+                stub.required_token = env["TES_STAGE11_PROCESS_MODEL_TOKEN"]
             env["TES_STAGE11_PROCESS_PUBLIC"] = (
                 private_key.public_key().public_bytes(
                     Encoding.PEM, PublicFormat.SubjectPublicKeyInfo,
@@ -258,12 +277,22 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
             from scripts.verification.stage11_isolated_runtime_preflight import (
                 verify_isolated_configuration,
             )
-            for key in ("TES_STAGE11_SETTINGS_FILE", "TES_STAGE11_PROCESS_PUBLIC",
+            for key in (config_env, "TES_ENVIRONMENT", "TES_STAGE11_PROCESS_PUBLIC",
                         "TES_STAGE11_PROCESS_AES"):
                 monkeypatch.setenv(key, env[key])
-            assert verify_isolated_configuration()["status"] == (
-                "CONFIG_VALIDATED_NO_NETWORK"
-            )
+            if profile == "staging":
+                from src.host.staging_runtime import validate_staging_runtime
+                monkeypatch.setenv("TES_STAGE11_PROCESS_MODEL_TOKEN", env["TES_STAGE11_PROCESS_MODEL_TOKEN"])
+                validate_staging_runtime(ConfigReader())
+                get_staging_database_url()
+                for action in ("upgrade", "check"):
+                    subprocess.run(
+                        [sys.executable, "-m", "scripts.verification.run_stage05_migrations",
+                         action, "--staging"], cwd=ROOT, env=env, check=True, timeout=60,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    )
+            else:
+                assert verify_isolated_configuration()["status"] == "CONFIG_VALIDATED_NO_NETWORK"
             asyncio.run(_seed_and_verify(org=org))
             api = subprocess.Popen(
                 [sys.executable, "-m", "src.host.app"],
@@ -328,6 +357,16 @@ def test_stage11_real_api_and_worker_processes_with_isolated_postgres(monkeypatc
                 })
                 assert outsider.status_code == 404
                 assert SOURCE not in outsider.text
+                if profile == "staging":
+                    denied = client.post(
+                        "/api/v1/text_evaluation/evaluations",
+                        headers={"Authorization": "Bearer " + _access_token(
+                            private_key, "synthetic-other-organization"),
+                            "Idempotency-Key": "synthetic-other-" + uuid4().hex},
+                        json={"text": SOURCE, "evaluation_type": "speech",
+                              "rubric_code": snapshot.code, "rubric_version": snapshot.version},
+                    )
+                    assert denied.status_code == 403
             asyncio.run(_seed_and_verify(org=org, after=True))
             assert stub.request_count == 6
     finally:
